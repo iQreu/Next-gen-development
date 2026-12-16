@@ -1,0 +1,13 @@
+# Runtime
+fastapi~=0.168.0
+uvicorn[standard]~=0.57.0
+sqlalchemy[asyncio]~=2.1.10
+aiosqlite~=0.22.1
+httpx~=0.29.0
+pydantic~=2.14
+pydantic-settings~=2.16
+
+# Tests
+pytest~=9.2
+pytest-asyncio~=1.5
+respx~=0.23.1

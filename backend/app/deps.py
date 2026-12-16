@@ -1,0 +1,29 @@
+"""FastAPI dependencies giving access to the objects created in the app lifespan."""
+
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.services.apod import ApodService
+from app.services.media import MediaService
+from app.services.nasa_images import NasaImagesClient
+
+
+def get_nasa(request: Request) -> NasaImagesClient:
+    return request.app.state.nasa
+
+
+def get_apod_service(request: Request) -> ApodService:
+    return request.app.state.apod
+
+
+def get_media_service(request: Request) -> MediaService:
+    return request.app.state.media
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+NasaDep = Annotated[NasaImagesClient, Depends(get_nasa)]
+ApodDep = Annotated[ApodService, Depends(get_apod_service)]
+MediaDep = Annotated[MediaService, Depends(get_media_service)]
