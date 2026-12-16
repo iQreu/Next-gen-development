@@ -9,24 +9,29 @@
  * therefore never hold slots that a visible image is waiting for.
  */
 
-export type Loader = (url: string, signal?: AbortSignal) => Promise<void>;
+export type Loader<T = void> = (url: string, signal?: AbortSignal) => Promise<T>;
 
 export interface EnqueueOptions {
   signal?: AbortSignal;
-  /** High-priority jobs jump ahead of the waiting ones (e.g. the hero image). */
-  priority?: "high" | "normal";
+  /**
+   * High-priority jobs jump ahead of the waiting ones (e.g. the projected
+   * photo). Low-priority ones start only when nothing else waits (e.g. images
+   * that are not on the screen).
+   */
+  priority?: "high" | "normal" | "low";
 }
 
-export interface LoadQueue {
-  enqueue(url: string, options?: EnqueueOptions): Promise<void>;
+export interface LoadQueue<T = void> {
+  /** Resolves with whatever the loader returned for this URL. */
+  enqueue(url: string, options?: EnqueueOptions): Promise<T>;
   readonly activeCount: number;
   readonly pendingCount: number;
 }
 
-interface Job {
+interface Job<T> {
   url: string;
   signal?: AbortSignal;
-  resolve: () => void;
+  resolve: (value: T) => void;
   reject: (reason: unknown) => void;
   onAbort?: () => void;
 }
@@ -37,12 +42,13 @@ export function abortError(): Error {
   return error;
 }
 
-export function createLoadQueue(loader: Loader, concurrency = 4): LoadQueue {
+export function createLoadQueue<T = void>(loader: Loader<T>, concurrency = 4): LoadQueue<T> {
   if (concurrency < 1) throw new RangeError("concurrency must be >= 1");
   let active = 0;
-  const waiting: Job[] = [];
+  const waiting: Job<T>[] = [];
+  const background: Job<T>[] = [];
 
-  const run = (job: Job) => {
+  const run = (job: Job<T>) => {
     active += 1;
     let finished = false;
     const finish = (settle: () => void) => {
@@ -56,21 +62,22 @@ export function createLoadQueue(loader: Loader, concurrency = 4): LoadQueue {
     const onRunningAbort = () => finish(() => job.reject(abortError()));
     job.signal?.addEventListener("abort", onRunningAbort, { once: true });
 
-    let settled: Promise<void>;
+    let settled: Promise<T>;
     try {
       settled = loader(job.url, job.signal);
     } catch (error) {
       settled = Promise.reject(error);
     }
     settled.then(
-      () => finish(job.resolve),
+      (value) => finish(() => job.resolve(value)),
       (error: unknown) => finish(() => job.reject(error)),
     );
   };
 
   const pump = () => {
-    while (active < concurrency && waiting.length > 0) {
-      const job = waiting.shift() as Job;
+    while (active < concurrency) {
+      const job = waiting.shift() ?? background.shift();
+      if (!job) return;
       if (job.onAbort) job.signal?.removeEventListener("abort", job.onAbort);
       if (job.signal?.aborted) {
         job.reject(abortError());
@@ -84,20 +91,21 @@ export function createLoadQueue(loader: Loader, concurrency = 4): LoadQueue {
     enqueue(url, options = {}) {
       const { signal, priority = "normal" } = options;
       if (signal?.aborted) return Promise.reject(abortError());
-      return new Promise<void>((resolve, reject) => {
-        const job: Job = { url, signal, resolve, reject };
+      return new Promise<T>((resolve, reject) => {
+        const job: Job<T> = { url, signal, resolve, reject };
+        const line = priority === "low" ? background : waiting;
         if (signal) {
           job.onAbort = () => {
-            const index = waiting.indexOf(job);
+            const index = line.indexOf(job);
             if (index !== -1) {
-              waiting.splice(index, 1);
+              line.splice(index, 1);
               reject(abortError());
             }
           };
           signal.addEventListener("abort", job.onAbort, { once: true });
         }
-        if (priority === "high") waiting.unshift(job);
-        else waiting.push(job);
+        if (priority === "high") line.unshift(job);
+        else line.push(job);
         pump();
       });
     },
@@ -105,7 +113,7 @@ export function createLoadQueue(loader: Loader, concurrency = 4): LoadQueue {
       return active;
     },
     get pendingCount() {
-      return waiting.length;
+      return waiting.length + background.length;
     },
   };
 }

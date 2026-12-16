@@ -2,7 +2,7 @@
  * Typed client for the ScienceNet backend. Mirrors docs/SPEC.md section 6.
  * Every URL is absolute and built from NEXT_PUBLIC_API_URL.
  */
-import { readNdjson } from "./ndjson";
+import { readNdjson } from "./ndjson.ts";
 
 const DEFAULT_API_URL = "http://localhost:8000";
 
@@ -169,12 +169,15 @@ export interface SearchParams {
 export class ApiError extends Error {
   readonly status: number;
   readonly detail: string;
+  /** Per-field problems of a 422, see fieldErrors() in lib/errors. Empty for other errors. */
+  readonly issues: readonly ValidationIssue[];
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, issues: readonly ValidationIssue[] = []) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.issues = issues;
   }
 }
 
@@ -215,13 +218,16 @@ const FIELD_LABELS: Record<string, string> = {
   page_size: "Rozmiar strony",
 };
 
-interface ValidationIssue {
+/** One entry of FastAPI's 422 `detail` list. */
+export interface ValidationIssue {
   loc?: (string | number)[];
   msg?: string;
+  type?: string;
+  ctx?: Record<string, unknown>;
 }
 
 /** Turns FastAPI's `detail` (string or 422 issue list) into one readable message. */
-export function formatDetail(detail: unknown, fallback: string): string {
+function formatDetail(detail: unknown, fallback: string): string {
   if (typeof detail === "string" && detail.trim()) return detail;
   if (Array.isArray(detail)) {
     const parts = (detail as ValidationIssue[])
@@ -250,7 +256,8 @@ async function toApiError(response: Response): Promise<ApiError> {
   } catch {
     detail = undefined;
   }
-  return new ApiError(response.status, formatDetail(detail, fallback));
+  const issues = Array.isArray(detail) ? (detail as ValidationIssue[]) : [];
+  return new ApiError(response.status, formatDetail(detail, fallback), issues);
 }
 
 // ---------------------------------------------------------------------------
@@ -258,7 +265,7 @@ async function toApiError(response: Response): Promise<ApiError> {
 // ---------------------------------------------------------------------------
 
 /** Absolute backend URL for an API path ("/api/..."). */
-export function apiUrl(path: string): string {
+function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   return `${API_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }

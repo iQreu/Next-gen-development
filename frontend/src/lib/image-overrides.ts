@@ -39,14 +39,17 @@ export function getImageOverrides(): ImageOverrides {
   return state;
 }
 
-function subscribe(listener: () => void) {
+/** For other module stores that must follow edits and deletions (e.g. the selection). */
+export function subscribeImageOverrides(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function useImageOverrides(): ImageOverrides {
   return useSyncExternalStore(
-    subscribe,
+    subscribeImageOverrides,
     () => state,
     () => EMPTY,
   );

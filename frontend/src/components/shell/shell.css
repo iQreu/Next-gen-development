@@ -1,0 +1,164 @@
+/* Header and the lower rim: the metal frame around the light table. */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  view-transition-name: site-header;
+}
+
+.site-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* Measured against the window, not the page, so the navigation does not jump
+     between views with and without a scrollbar. */
+  width: 100vw;
+  height: var(--header-height);
+  padding-inline: var(--gutter);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  border-radius: var(--radius-mount);
+}
+.site-brand > span {
+  font-size: var(--text-lg);
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.site-nav {
+  display: flex;
+  gap: clamp(0.125rem, 1.4vw, 1.25rem);
+  margin-right: -0.5rem;
+}
+.site-nav a {
+  display: inline-grid;
+  place-items: center;
+  align-content: center;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-mount);
+  color: var(--fg-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.site-nav a:hover {
+  color: var(--fg);
+}
+/* The current place is set wide. The hidden copy reserves its width. */
+.site-nav a[aria-current],
+.site-nav a::after {
+  font-stretch: 118%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.site-nav a[aria-current] {
+  color: var(--fg);
+}
+.site-nav a::after {
+  content: attr(data-text) / "";
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: var(--gutter);
+  z-index: 1;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.backend-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+.backend-strip > svg {
+  flex: none;
+}
+.backend-strip > p {
+  flex: 1 1 auto;
+}
+.backend-strip > .btn {
+  flex: none;
+}
+
+#main {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  outline: none;
+}
+html[data-view="fill"] #main {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.site-note {
+  position: relative;
+  flex: none;
+  padding: 0.3125rem var(--gutter) max(0.3125rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--fg-soft);
+  font-size: var(--text-xs);
+  font-stretch: 78%;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+@media (max-width: 30rem) {
+  .site-header-bar {
+    gap: 0.5rem;
+  }
+  .site-brand {
+    gap: 0.5rem;
+  }
+  .site-brand > span {
+    font-size: 0.9375rem;
+    font-stretch: 116%;
+  }
+  .site-nav {
+    gap: 0;
+    margin-right: -0.375rem;
+  }
+  .site-nav a {
+    padding-inline: 0.375rem;
+    font-size: var(--text-sm);
+  }
+  .site-nav a[aria-current],
+  .site-nav a::after {
+    font-stretch: 106%;
+  }
+}
+@media (max-width: 22.5rem) {
+  .site-brand > span {
+    display: none;
+  }
+}

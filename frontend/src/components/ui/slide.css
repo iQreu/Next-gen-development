@@ -1,0 +1,340 @@
+/* The slide. Every measure is a share of the mount's own width (cqw), so one
+   object works from 60 px on a zoomed-out table to 400 px in the hand. */
+
+.slide {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+/* The print stands on the lower edge and takes as many lines as it may need;
+   the stage for the picture gets everything above it. */
+.slide-card {
+  --print-size: max(12px, 6.3cqw);
+  --print-height: calc(var(--print-lines, 2) * 1.12 * var(--print-size));
+  --stage-top: 7cqw;
+  --stage: calc(100cqw - var(--stage-top) - 4cqw - var(--print-height) - 5.5cqw);
+  position: absolute;
+  inset: 0;
+  border-radius: min(4px, 2.6cqw);
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow: var(--shade-rest);
+}
+/* Cut edge of the cardboard, lit from above. */
+.slide-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(20 48 42 / 0.09);
+}
+
+/* A box of fixed height, so the print below never moves whatever the picture's proportions. */
+.slide-stage {
+  position: absolute;
+  inset: var(--stage-top) 7.5cqw auto;
+  height: var(--stage);
+  display: grid;
+  place-items: center;
+}
+
+.slide-window {
+  position: relative;
+  width: min(100%, calc(var(--stage) * var(--ratio, 1.5)));
+  aspect-ratio: var(--ratio, 1.5);
+  border-radius: min(2px, 1.4cqw);
+  background: var(--color-film);
+  /* A pressed step in the cardboard around the window. */
+  box-shadow:
+    0 0 0 1.7cqw var(--card-recess),
+    0 0 0 calc(1.7cqw + 0.6px) var(--card-line);
+}
+
+/* The thickness of the card throws a line of shade on the film. */
+.slide-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0.7cqw 0.8cqw rgb(6 16 13 / 0.55),
+    inset 0 0 0 0.5px rgb(6 16 13 / 0.5);
+}
+
+/* No film in the mount: the glass shines through. */
+.slide[data-status="error"] .slide-window {
+  background: var(--card-empty);
+}
+.slide[data-status="error"] .slide-window::after {
+  box-shadow:
+    inset 0 0.7cqw 0.8cqw rgb(20 48 42 / 0.28),
+    inset 0 0 0 0.5px rgb(20 48 42 / 0.3);
+}
+
+.slide-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  color: var(--fg-soft);
+  font-size: max(10.5px, 5.6cqw);
+  font-stretch: 74%;
+  font-weight: 560;
+  line-height: 1.14;
+}
+/* Above the link that covers the mount. */
+.slide-empty button {
+  position: relative;
+  z-index: 1;
+  padding: 0.4em 0.6em;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@container (width < 120px) {
+  .slide-empty {
+    display: none;
+  }
+}
+
+.slide-print {
+  position: absolute;
+  inset: auto 7.5cqw 5.5cqw;
+  height: var(--print-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: var(--print-size);
+  font-stretch: 74%;
+  font-weight: 560;
+  line-height: 1.12;
+}
+.slide-print-head {
+  display: flex;
+  gap: 4cqw;
+}
+.slide-title {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.slide-year {
+  font-variant-numeric: tabular-nums;
+  color: var(--card-ink-soft);
+}
+.slide-meta {
+  display: none;
+  justify-content: space-between;
+  gap: 4cqw;
+  font-size: max(12px, 0.78em);
+  color: var(--card-ink-soft);
+  white-space: nowrap;
+}
+
+/* Semantic zoom: the less there is to read, the more room for the picture. */
+.slide[data-print="none"] .slide-card {
+  --stage-top: 7.5cqw;
+  --stage: 85cqw;
+}
+.slide[data-print="none"] .slide-print {
+  display: none;
+}
+.slide[data-print="line"] .slide-card {
+  --print-lines: 1;
+}
+.slide[data-print="line"] .slide-title {
+  -webkit-line-clamp: 1;
+}
+.slide[data-print="full"] .slide-card {
+  --print-lines: 3.3;
+}
+.slide[data-print="full"] .slide-meta {
+  display: flex;
+}
+
+/* --- states --------------------------------------------------------------- */
+
+.slide-body {
+  position: absolute;
+  inset: 0;
+}
+
+.slide:has(.slide-check :checked) .slide-card {
+  box-shadow: var(--shade-lift);
+}
+
+.slide[data-landing] .slide-body {
+  animation: slide-land 320ms var(--ease-settle) var(--land-delay, 0ms) backwards;
+}
+@keyframes slide-land {
+  from {
+    opacity: 0;
+    transform: translateY(-5cqw) rotate(var(--tilt, 0deg)) scale(1.08);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* --- controls on the mount ------------------------------------------------ */
+
+/* The link covers the whole card; other controls sit above it. */
+.slide-link {
+  position: absolute;
+  inset: 0;
+  border-radius: min(4px, 2.6cqw);
+  -webkit-user-drag: none;
+}
+.slide-link:focus-visible {
+  outline-offset: 3px;
+}
+
+.slide-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.slide-check input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.slide-check-box {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid #6f877d;
+  border-radius: 3px;
+  background: #fbfdfb;
+  color: transparent;
+  pointer-events: none;
+}
+.slide-check input:checked + .slide-check-box {
+  border-color: #2440e0;
+  color: #2440e0;
+}
+.slide-check input:focus-visible + .slide-check-box {
+  outline: 2px solid #2440e0;
+  outline-offset: 2px;
+}
+/* With a precise pointer the box waits until the slide is under the hand; at
+   rest the pencil alone says "marked". */
+@media (hover: hover) {
+  .slide:not(:hover, :focus-within) .slide-check {
+    opacity: 0;
+  }
+}
+/* Under a finger the box is always there, so it moves off the picture into the
+   strip of print. The title keeps clear of it, and the year goes below the
+   title when that leaves a line free. */
+@media (pointer: coarse) {
+  .slide-check {
+    inset: auto 0 0 auto;
+    place-items: end;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 7.5cqw 5.5cqw 0;
+  }
+  .slide:has(.slide-check) .slide-print {
+    padding-right: var(--check-room, 1.75rem);
+  }
+  .slide:has(.slide-check) .slide-print-head {
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+  }
+  .slide:has(.slide-check) .slide-title {
+    flex: none;
+  }
+}
+/* On a tiny mount the box would cover the picture. */
+@container (width < 88px) {
+  .slide-check:not(:focus-within) {
+    display: none;
+  }
+}
+
+/* --- pencil --------------------------------------------------------------- */
+
+.pencil-mark {
+  position: absolute;
+  inset: -9%;
+  width: 118%;
+  height: 118%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pencil-body {
+  stroke-dasharray: 1;
+  stroke-opacity: 0.86;
+}
+.pencil-edge {
+  stroke-opacity: 0.7;
+  stroke-linecap: butt;
+}
+.pencil-mark[data-drawing] .pencil-body {
+  animation: pencil-draw 280ms cubic-bezier(0.45, 0.1, 0.35, 1) backwards;
+}
+.pencil-mark[data-drawing] .pencil-edge {
+  animation: image-develop 100ms 220ms backwards;
+}
+@keyframes pencil-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* --- lazy image ----------------------------------------------------------- */
+
+.lazy-image {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.lazy-image > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lazy-image > img[data-fresh] {
+  animation: image-develop 260ms ease-out;
+}
+@keyframes image-develop {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide[data-landing] .slide-body,
+  .pencil-mark[data-drawing] path {
+    animation: none;
+  }
+}

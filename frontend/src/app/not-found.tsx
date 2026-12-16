@@ -1,13 +1,21 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/states";
+
+export const metadata: Metadata = { title: "Nie ma takiej strony" };
 
 export default function NotFound() {
   return (
-    <div className="max-w-xl border-l-2 border-rule py-6 pl-6">
-      <h1 className="font-display text-h1 font-light">Tej strony tu nie ma</h1>
-      <p className="mt-3 text-mist">Adres jest nieprawidłowy albo strona została przeniesiona.</p>
-      <Link href="/" className="btn btn-primary mt-6">
-        Wróć do wyszukiwarki
-      </Link>
-    </div>
+    <EmptyState
+      page
+      title="Nie ma takiej strony"
+      action={
+        <ButtonLink href="/" variant="primary" icon="search">
+          Przejdź do wyszukiwarki
+        </ButtonLink>
+      }
+    >
+      <p>Adres jest nieprawidłowy albo strona została usunięta.</p>
+    </EmptyState>
   );
 }

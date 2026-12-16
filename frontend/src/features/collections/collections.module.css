@@ -1,0 +1,228 @@
+/* --- names ----------------------------------------------------------------
+   setName() picks the step and the width; here it meets the scale. */
+
+.name {
+  font-size: var(--text-3xl);
+  line-height: 1.06;
+  font-stretch: var(--name-width);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.name[data-size="medium"],
+.name[data-size="small"] {
+  font-size: var(--text-2xl);
+  line-height: 1.12;
+}
+.name[data-size="small"] {
+  letter-spacing: 0;
+}
+.heading .name {
+  display: block;
+  max-width: 100%;
+  font-size: var(--text-4xl);
+  line-height: 1.02;
+}
+.heading .name:is([data-size="medium"], [data-size="small"]) {
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+}
+@media (max-width: 62rem) {
+  .name {
+    font-stretch: min(var(--name-width), var(--name-width-phone));
+    hyphens: auto;
+  }
+}
+
+/* --- list ----------------------------------------------------------------- */
+
+.rows {
+  display: grid;
+  gap: 3.25rem;
+  margin-top: 2.75rem;
+}
+.row {
+  --slide: 10.5rem;
+  --step: 3.65rem;
+  position: relative;
+  display: grid;
+  /* The last slide of the fan is turned: its corner needs a little more. */
+  grid-template-columns: calc(var(--slide) + 4 * var(--step) + 1rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+}
+.label {
+  min-width: 0;
+  max-width: 46rem;
+}
+/* The whole row opens the collection; only the name is the link. */
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: -1rem;
+  border-radius: var(--radius-control);
+}
+.rowLink:focus-visible {
+  outline: none;
+}
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--focus);
+}
+@media (hover: hover) {
+  .row:hover .rowLink {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.16em;
+  }
+}
+.description {
+  display: -webkit-box;
+  max-width: 34rem;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fan {
+  position: relative;
+  height: calc(var(--slide) * 1.12);
+}
+/* Opens away from the name, so the circled slide is always next to it. */
+.fanSlide {
+  position: absolute;
+  top: 4%;
+  right: 0;
+  width: var(--slide);
+  translate: calc(var(--i, 0) * var(--step) * -1) calc(var(--i, 0) * var(--i, 0) * 0.09rem);
+  rotate: calc(var(--lean, 0deg) * -1);
+}
+
+/* Nothing in the fan can be pressed, so no "load again" either. */
+.fan :global(.slide-empty button) {
+  display: none;
+}
+
+.nameInput::placeholder {
+  font-weight: 450;
+}
+.nameInput {
+  min-height: 3.75rem;
+  font-size: var(--text-2xl);
+  font-stretch: 118%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 62rem) {
+  .row {
+    --slide: 8.5rem;
+    --step: 2.35rem;
+  }
+}
+@media (max-width: 45rem) {
+  .rows {
+    gap: 2.75rem;
+    margin-top: 2rem;
+  }
+  .row {
+    --slide: 7.5rem;
+    --step: 2.9rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  /* Under each other, both start at the left edge. */
+  .fanSlide {
+    right: auto;
+    left: 0;
+    translate: calc(var(--i, 0) * var(--step)) calc(var(--i, 0) * var(--i, 0) * 0.07rem);
+    rotate: var(--lean, 0deg);
+  }
+  .rowLink::after {
+    inset: -0.5rem;
+  }
+}
+
+/* --- one collection ------------------------------------------------------- */
+
+.heading {
+  display: grid;
+  gap: 1.5rem 3rem;
+}
+/* As wide as the name, so the stroke underlines all of it. */
+.underlined {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  padding-bottom: 1.375rem;
+}
+.stroke {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0.875rem;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.about {
+  display: grid;
+  gap: 1.5rem 3rem;
+  align-items: end;
+}
+@media (min-width: 62rem) {
+  .about {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 42%), 1fr));
+  gap: 1.75rem;
+  margin-top: 2.25rem;
+}
+@media (max-width: 45rem) {
+  .grid {
+    gap: 1.25rem;
+  }
+}
+
+/* Twin of the checkbox in the other corner of the mount. */
+.takeOut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.takeOut > span {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--fg);
+}
+.takeOut:hover > span {
+  border-color: var(--fg);
+}
+@media (hover: hover) {
+  :global(.slide):not(:hover, :focus-within) .takeOut {
+    opacity: 0;
+  }
+}
+/* A finger marks the slides and takes them out from the desk below. */
+@media (hover: none) {
+  .takeOut {
+    display: none;
+  }
+}

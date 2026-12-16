@@ -21,7 +21,8 @@ function getShared(rootMargin: string): SharedObserver {
       (entries) => {
         for (const e of entries) callbacks.get(e.target)?.(e);
       },
-      { rootMargin },
+      // scrollMargin extends the same margin to nested scroll containers.
+      { rootMargin, scrollMargin: rootMargin } as IntersectionObserverInit,
     );
     entry = { observer, callbacks };
     shared.set(rootMargin, entry);

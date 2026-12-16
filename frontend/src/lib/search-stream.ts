@@ -9,9 +9,9 @@ import {
   type Image,
   type SearchSource,
   type SearchStreamEvent,
-} from "./api";
+} from "./api.ts";
 
-export const SEARCH_PAGE_SIZE = 24;
+const SEARCH_PAGE_SIZE = 24;
 
 /** Tiles that arrive in the same tick are revealed one after another. */
 const STAGGER_MS = 45;
@@ -21,6 +21,8 @@ export interface StreamedImage {
   image: Image;
   /** Entrance animation delay, so a burst of cached results still lands one by one. */
   delay: number;
+  /** performance.now() on arrival: a slide first shown much later did not just land. */
+  arrivedAt: number;
 }
 
 export interface PageInfo {
@@ -66,6 +68,19 @@ export const INITIAL_SEARCH_STATE: SearchState = {
   received: 0,
   error: null,
 };
+
+/**
+ * How many slides of the page being streamed are still on their way. Zero when
+ * nothing is being loaded. A resumed page starts over, so slides received
+ * before the break are taken into account.
+ */
+export function awaitedCount(state: SearchState): number {
+  if (state.status !== "streaming") return 0;
+  const { items, pages, page, total, received } = state;
+  const start = pages.find((info) => info.page === page)?.startIndex ?? items.length;
+  const expected = state.expected ?? Math.min(SEARCH_PAGE_SIZE, (total ?? Infinity) - start);
+  return Math.max(0, Math.min(expected - received, start + expected - items.length));
+}
 
 function toSearchError(error: unknown): SearchError {
   if (error instanceof NetworkError) return { kind: "network", message: error.message };
@@ -129,6 +144,12 @@ class SearchStreamStore {
   loadMore = () => {
     const { status, hasMore, page } = this.state;
     if (status === "done" && hasMore && !this.controller) void this.load(page + 1);
+  };
+
+  /** Goes on past what is loaded, also after a reload, when the store starts empty. One page per call. */
+  reach = (query: string, count: number) => {
+    this.sync(query);
+    if (this.state.items.length < count) this.loadMore();
   };
 
   retry = () => {
@@ -209,7 +230,7 @@ class SearchStreamStore {
         const start = Math.max(now, this.nextSlot);
         const delay = Math.min(MAX_STAGGER_MS, start - now);
         this.nextSlot = now + delay + STAGGER_MS;
-        this.patch({ items: [...this.state.items, { image, delay }], received });
+        this.patch({ items: [...this.state.items, { image, delay, arrivedAt: now }], received });
         return false;
       }
       case "done":
@@ -245,6 +266,21 @@ export function useLastSearchHref(): string {
 /** An image already received by the search stream (used as placeholder data). */
 export function findStreamedImage(id: number): Image | undefined {
   return store.getSnapshot().items.find((entry) => entry.image.id === id)?.image;
+}
+
+/**
+ * The results of `query` for a view that walks through them one by one:
+ * loads the next page whenever fewer than `count` are here.
+ */
+export function useSearchReach(query: string | null, count: number): SearchState | null {
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  const state = query !== null && snapshot.query === query ? snapshot : null;
+  const status = state?.status;
+  const loaded = state?.items.length ?? 0;
+  useEffect(() => {
+    if (query !== null && status !== "error") store.reach(query, count);
+  }, [query, count, status, loaded]);
+  return state;
 }
 
 export interface SearchStream {

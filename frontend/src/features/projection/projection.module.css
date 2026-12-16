@@ -1,0 +1,441 @@
+/* The projection room: one photo on the wall, its caption beside it, the remote
+   at the bottom edge. Colours come from the dark light (globals.css). */
+
+.room {
+  --bar: 4rem;
+  --room-pad: 0px;
+  /* Tallest the photo may be. */
+  --screen: 62dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--header-height) - 1px);
+  outline: none;
+}
+
+.layout {
+  flex: 1 1 auto;
+}
+
+/* --- the photo ------------------------------------------------------------ */
+
+.stage {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding-block: var(--room-pad);
+}
+/* The largest box of the photo's own proportions that fits the room. */
+.frame {
+  position: relative;
+  width: min(100%, var(--screen) * var(--ratio), var(--limit, 100vw));
+  aspect-ratio: var(--ratio);
+  /* The corners of a projected slide are those of its mount. */
+  border-radius: 3px;
+  background: var(--color-film);
+}
+.frame:has([data-status="loaded"]) {
+  background: none;
+}
+/* A small original turned up after its thumbnail: the projector settles on its real size. */
+.frame[data-limited] {
+  transition: width 320ms var(--ease-settle);
+}
+.zoomTrigger {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: zoom-in;
+}
+.missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  color: var(--fg-soft);
+  text-align: center;
+}
+
+/* --- the caption ---------------------------------------------------------- */
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 2rem 3.5rem;
+  padding: 1.75rem var(--gutter) 3rem;
+}
+.waiting {
+  padding: 1.75rem var(--gutter);
+  color: var(--fg-soft);
+}
+.head {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+  container-type: inline-size;
+}
+.body {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  min-width: 0;
+}
+
+.title {
+  font-stretch: 120%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.title[data-size="xl"] {
+  font-size: var(--text-3xl);
+  line-height: 1.06;
+}
+.title[data-size="lg"] {
+  font-size: var(--text-2xl);
+  line-height: 1.14;
+}
+.title[data-size="md"] {
+  font-size: var(--text-xl);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+.title[data-size="sm"] {
+  font-size: var(--text-lg);
+  font-stretch: 112%;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.caption {
+  color: var(--fg-soft);
+  font-size: var(--text-lg);
+  font-stretch: 76%;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.date {
+  color: var(--fg);
+  font-weight: 600;
+}
+.modified {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 0.75rem;
+  color: var(--fg);
+  font-size: var(--text-base);
+}
+.modified > svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.film {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+}
+.stale {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.actions > button {
+  padding-inline: 0.8125rem;
+}
+/* Three words fit in one line where three icons would not. */
+@container (max-width: 21.75rem) {
+  .actions svg {
+    display: none;
+  }
+}
+.status {
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+}
+.status:not(:empty) {
+  margin-top: 0.625rem;
+}
+
+.description {
+  max-width: 66ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.subhead {
+  font-size: var(--text-base);
+  font-weight: 650;
+}
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.125rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-lg);
+  font-stretch: 76%;
+  line-height: 1.4;
+}
+.keywords li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .keywords {
+    row-gap: 0;
+  }
+  .keywords a {
+    display: inline-block;
+    padding-block: 0.625rem;
+  }
+}
+.provenance {
+  color: var(--fg-soft);
+  font-size: var(--text-sm);
+}
+.provenance h2 {
+  margin-bottom: 0.375rem;
+  color: var(--fg);
+}
+.provenance p {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.provenance a {
+  color: var(--fg);
+}
+
+/* --- the remote ----------------------------------------------------------- */
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: var(--bar);
+  margin-top: auto;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+.lamp {
+  justify-self: start;
+  margin-left: -0.75rem;
+  padding-inline: 1rem 0.75rem;
+}
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.position {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-stretch: 76%;
+  font-weight: 550;
+  line-height: 1.3;
+  text-align: center;
+}
+.count {
+  display: inline-grid;
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+/* Reserves the widest number, so the buttons never move under the pointer. */
+.count::after {
+  content: attr(data-widest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.place {
+  max-width: 15rem;
+  overflow: hidden;
+  color: var(--fg-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step {
+  min-width: 7rem;
+}
+.stepIcon {
+  display: none;
+}
+
+@media (max-width: 59.99rem) {
+  .bar {
+    grid-template-columns: 1fr auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .steps {
+    gap: 0.5rem;
+  }
+}
+@media (max-width: 37.49rem) {
+  /* Edge to edge, except for tall photos that do not reach the edges anyway. */
+  .frame {
+    border-radius: 0;
+  }
+  .layout[data-shape="tall"] {
+    --room-pad: 0.875rem;
+
+    .frame {
+      border-radius: 3px;
+    }
+    .panel {
+      padding-top: 1rem;
+    }
+  }
+  .place {
+    display: none;
+  }
+  .step {
+    min-width: 0;
+    width: 3rem;
+    min-height: 2.75rem;
+    padding: 0;
+  }
+  .stepIcon {
+    display: block;
+    margin-left: 0;
+  }
+  .stepLabel {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* --- wider rooms ---------------------------------------------------------- */
+
+@media (min-width: 37.5rem) {
+  .room {
+    --room-pad: 1rem;
+  }
+  .stage {
+    padding-inline: var(--gutter);
+  }
+}
+/* A panorama, or a screen too narrow for two columns: the caption goes below, side by side. */
+@media (min-width: 44rem) {
+  .panel {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+/* Phone on its side. */
+@media (max-height: 30rem) {
+  .room {
+    --screen: calc(100dvh - var(--header-height) - var(--bar) - 2 * var(--room-pad));
+  }
+}
+
+@media (min-width: 60rem) {
+  .room {
+    --room-pad: clamp(1rem, 1.7vw, 1.75rem);
+    --panel-width: clamp(20rem, 28vw, 28rem);
+    --column-gap: clamp(2rem, 3vw, 3.5rem);
+    --screen: calc(100dvh - var(--header-height) - 1px - var(--bar) - 2 * var(--room-pad));
+  }
+  .layout:not([data-shape="wide"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--panel-width);
+    column-gap: var(--column-gap);
+    padding-inline: var(--gutter);
+
+    .stage {
+      position: sticky;
+      top: calc(var(--header-height) + 1px);
+      align-self: start;
+      height: calc(var(--screen) + 2 * var(--room-pad));
+      padding-inline: 0;
+    }
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      padding: calc(var(--room-pad) + 0.25rem) 0 3rem;
+    }
+    .waiting {
+      padding: calc(var(--room-pad) + 0.25rem) 0;
+    }
+  }
+  /* A little of the title stays in sight below a panorama. */
+  .layout[data-shape="wide"] {
+    --screen: calc(100dvh - var(--header-height) - var(--bar) - 2 * var(--room-pad) - 5rem);
+  }
+
+  /* The sheet takes exactly the caption's place; the photo stays visible next to it. */
+  .layout :global(.dialog-sheet) {
+    width: calc(var(--panel-width) + var(--gutter) + var(--column-gap) - 0.5rem);
+  }
+  .layout :global(.dialog-sheet)::backdrop {
+    background: rgb(5 10 8 / 0.18);
+  }
+}
+
+/* --- full size ------------------------------------------------------------ */
+
+.zoom {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--ground);
+  color: var(--fg);
+}
+.zoomPane {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  cursor: grab;
+  scrollbar-width: none;
+}
+.zoomPane:active {
+  cursor: grabbing;
+}
+.zoomPane > img {
+  max-width: none;
+  margin: auto;
+  user-select: none;
+}
+.zoomClose {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-limited] {
+    transition: none;
+  }
+}

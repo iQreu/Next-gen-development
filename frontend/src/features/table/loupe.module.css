@@ -1,0 +1,46 @@
+.lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  border-radius: 50%;
+  pointer-events: none;
+  visibility: hidden;
+  /* Metal ring: a dark barrel, a thin bright lip inside, the shadow of a thing that stands on the glass. */
+  background: var(--color-ink);
+  padding: 9px;
+  box-shadow:
+    inset 0 0 0 1px rgb(20 48 42 / 0.9),
+    0 2px 3px rgb(20 48 42 / 0.3),
+    0 14px 28px rgb(20 48 42 / 0.34);
+}
+.view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #eff5f2;
+  box-shadow: 0 0 0 1.5px #8fa79c;
+}
+/* The edge of a thick lens. */
+.view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgb(20 48 42 / 0.5),
+    inset 0 3px 7px rgb(20 48 42 / 0.45);
+}
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.place {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

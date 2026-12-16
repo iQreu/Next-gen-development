@@ -1,268 +1,334 @@
 @import "tailwindcss";
+@import "../components/ui/ui.css" layer(components);
+@import "../components/ui/slide.css" layer(components);
+@import "../components/shell/shell.css" layer(components);
 
-/*
-  ScienceNet design tokens.
-  Palette is named after spectral lines and photographic materials:
-  - night:  cyanotype-blue page ground
-  - plate:  recessed "glass plate" surface behind images
-  - raised: panels and form fields
-  - rule:   hairlines; edge: form-field outlines (>= 3:1 against night)
-  - paper / mist: primary and secondary text
-  - sodium: accent (Na D-line, 589 nm)
-  - oxygen: confirmations and the "database" source (O III, 501 nm)
-  - halpha: destructive actions and errors (H-alpha, 656 nm)
-*/
-@theme {
-  --color-night: #132a4e;
-  --color-plate: #0c1d38;
-  --color-raised: #1b3763;
-  --color-rule: #2f4f80;
-  --color-edge: #6c8bbf;
-  --color-paper: #e9eff6;
-  --color-mist: #a9bad1;
-  --color-sodium: #ffc247;
-  --color-sodium-deep: #f0a91f;
-  --color-oxygen: #5ee0b5;
-  --color-halpha: #ff8f85;
+/* ---------------------------------------------------------------------------
+   Tokens (docs/DESIGN.md, section 2)
+   --------------------------------------------------------------------------- */
 
-  --font-display: var(--font-spectral), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-atkinson), "Segoe UI", system-ui, sans-serif;
+@theme static {
+  --color-*: initial;
+  --color-glass: #e3ece7;
+  --color-mount: #fbfdfb;
+  --color-ink: #14302a;
+  --color-ink-soft: #48625a;
+  --color-edge: #b4c6bd;
+  --color-edge-strong: #6f877d;
+  --color-room: #16211e;
+  --color-room-raised: #22312c;
+  --color-beam: #e9f1ec;
+  --color-beam-soft: #a3b8ae;
+  /* Undeveloped film in an empty aperture. */
+  --color-film: #2a3833;
 
-  /* Type scale (classic 6..72 scale): 12 14 16 18 21 24 36 48 60 */
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1.4;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.45;
-  --text-body: 1rem;
-  --text-body--line-height: 1.6;
-  --text-lead: 1.125rem;
-  --text-lead--line-height: 1.6;
-  --text-h3: 1.3125rem;
-  --text-h3--line-height: 1.3;
-  --text-h2: 1.5rem;
-  --text-h2--line-height: 1.25;
-  --text-h1: 2.25rem;
-  --text-h1--line-height: 1.1;
-  --text-display: 3rem;
-  --text-display--line-height: 1.05;
-  --text-hero: 3.75rem;
-  --text-hero--line-height: 1.02;
+  /* 12 14 16 18 21 28 40 64. The last two shrink on narrow screens. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+  --text-3xl--line-height: 1.08;
+  --text-4xl: clamp(2.25rem, 1.2rem + 4.6vw, 4rem);
+  --text-4xl--line-height: 1;
 
-  --animate-arrive: arrive 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-develop: develop 700ms ease-out both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-sweep: sweep 1.8s ease-in-out infinite;
+  --radius-*: initial;
+  --radius-window: 2px;
+  --radius-mount: 4px;
+  --radius-control: 8px;
+  --radius-desk: 14px;
+
+  --ease-*: initial;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --shadow-*: initial;
 }
 
-/* Light passing across the spectrum while the first line of a stream is awaited. */
-@keyframes sweep {
-  0% {
-    clip-path: inset(0 100% 0 0);
-  }
-  50% {
-    clip-path: inset(0 0 0 0);
-  }
-  100% {
-    clip-path: inset(0 0 0 100%);
-  }
+/* Colours that follow the light. Use these in shared components: bg-ground,
+   bg-panel, text-fg, text-fg-soft, border-line, border-line-strong,
+   text-pencil, text-danger, bg-action, text-on-action, shadow-desk. */
+@theme inline {
+  --font-sans: var(--font-archivo), "Archivo", "Segoe UI", system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-pencil: var(--pencil);
+  --color-danger: var(--danger);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-hush: var(--hush);
+  --shadow-rest: var(--shade-rest);
+  --shadow-lift: var(--shade-lift);
+  --shadow-desk: var(--shade-desk);
 }
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* Lights on: the glass. Also usable on a light island inside the dark room. */
+:root,
+[data-light="on"] {
+  color-scheme: light;
+  --ground: #e3ece7;
+  --panel: #fbfdfb;
+  --fg: #14302a;
+  --fg-soft: #48625a;
+  --line: #b4c6bd;
+  --line-strong: #6f877d;
+  --focus: #2440e0;
+  --danger: #b3132b;
+  --action: #14302a;
+  --action-hover: #264a42;
+  --on-action: #fbfdfb;
+  --danger-solid: #b3132b;
+  --on-danger: #ffffff;
+  /* Quiet fill for hover, tracks and chips. */
+  --hush: rgb(20 48 42 / 0.08);
+  --scrim: rgb(20 48 42 / 0.42);
+
+  --card: #fbfdfb;
+  --card-recess: #f0f5f2;
+  --card-line: #c6d4cd;
+  /* Seen through a window with no film. */
+  --card-empty: #e3ece7;
+  --card-ink: #14302a;
+  --card-ink-soft: #48625a;
+
+  --pencil: #2440e0;
+  --pencil-0: #2440e0;
+  --pencil-1: #c2185b;
+  --pencil-2: #b35900;
+  --pencil-3: #0b7a4b;
+  --pencil-4: #7a2bbf;
+  --pencil-5: #00728f;
+
+  /* Short and hard at the edge: things lie on the glass, they do not float. */
+  --shade-rest: 0 0 0 0.5px rgb(20 48 42 / 0.16), 0 1px 1px rgb(20 48 42 / 0.22), 0 2px 4px rgb(20 48 42 / 0.1);
+  --shade-lift: 0 0 0 0.5px rgb(20 48 42 / 0.16), 0 3px 3px rgb(20 48 42 / 0.16), 0 12px 18px rgb(20 48 42 / 0.2);
+  --shade-desk: 0 0 0 0.5px rgb(20 48 42 / 0.22), 0 2px 2px rgb(20 48 42 / 0.14), 0 10px 24px rgb(20 48 42 / 0.16);
 }
 
-/* An image "develops" like a photographic plate: overexposed and soft, then settles. */
-@keyframes develop {
-  from {
-    opacity: 0;
-    filter: brightness(1.7) contrast(0.6) blur(6px);
-  }
-  60% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    filter: none;
-  }
+/* Lights off: the projection room. */
+[data-light="off"] {
+  color-scheme: dark;
+  --ground: #16211e;
+  --panel: #22312c;
+  --fg: #e9f1ec;
+  --fg-soft: #a3b8ae;
+  --line: #3a4b45;
+  --line-strong: #7f978c;
+  --focus: #e9f1ec;
+  --danger: #ff9a96;
+  --action: #e9f1ec;
+  --action-hover: #ffffff;
+  --on-action: #16211e;
+  --danger-solid: #ff9a96;
+  --on-danger: #16211e;
+  --hush: rgb(233 241 236 / 0.1);
+  --scrim: rgb(5 10 8 / 0.62);
+
+  --card: #d3dcd7;
+  --card-recess: #c6d0ca;
+  --card-line: #9db0a6;
+  --card-empty: #16211e;
+
+  /* 60% pencil keeps at least 4.5:1 to both the room and raised panels. */
+  --pencil: color-mix(in oklab, #2440e0 60%, white);
+  --pencil-0: color-mix(in oklab, #2440e0 60%, white);
+  --pencil-1: color-mix(in oklab, #c2185b 60%, white);
+  --pencil-2: color-mix(in oklab, #b35900 60%, white);
+  --pencil-3: color-mix(in oklab, #0b7a4b 60%, white);
+  --pencil-4: color-mix(in oklab, #7a2bbf 60%, white);
+  --pencil-5: color-mix(in oklab, #00728f 60%, white);
+
+  --shade-rest: 0 1px 1px rgb(0 0 0 / 0.5), 0 2px 5px rgb(0 0 0 / 0.3);
+  --shade-lift: 0 3px 3px rgb(0 0 0 / 0.4), 0 12px 20px rgb(0 0 0 / 0.45);
+  --shade-desk: 0 0 0 1px rgb(233 241 236 / 0.08), 0 10px 28px rgb(0 0 0 / 0.45);
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
+/* ---------------------------------------------------------------------------
+   Type: one family, the width axis carries the character
+   --------------------------------------------------------------------------- */
+
+/* Headings, wordmark, years on the timeline. */
+@utility type-wide {
+  font-stretch: 122%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
+
+/* Print on slide mounts, scales, metadata. */
+@utility type-narrow {
+  font-stretch: 75%;
+  font-weight: 550;
+}
+
+@utility type-normal {
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+/* Page container for scrolling views: <div className="page">. */
+@utility page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3.25rem) var(--gutter) 4rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
 
 @layer base {
+  :root {
+    --gutter: clamp(1rem, 2.2vw, 2rem);
+    --header-height: 3.5rem;
+  }
+
   html {
-    color-scheme: dark;
-    background: var(--color-night);
+    background: var(--ground);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--line-strong) transparent;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
   }
 
   body {
-    background: var(--color-night);
-    color: var(--color-paper);
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.6;
-    font-variant-numeric: tabular-nums;
-    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow-x: clip;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  /* The lamp under the glass: the only gradient in the product. It belongs to
+     the viewport, so things move over it while the light stays put. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 75% 80% at 50% 46%, #eff5f2 0%, #e3ece7 58%, #d5e1da 100%);
+  }
+  [data-light="off"] body::before {
+    display: none;
+  }
+
+  /* Full-viewport views (the table): the page itself never scrolls. */
+  html[data-view="fill"] body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
   ::selection {
-    background: var(--color-sodium);
-    color: var(--color-night);
+    background: color-mix(in oklab, var(--pencil) 24%, transparent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-sodium);
-    outline-offset: 3px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
-  dialog::backdrop {
-    background: rgb(6 15 31 / 0.72);
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  label:has(input:is([type="radio"], [type="checkbox"])),
+  summary {
+    cursor: pointer;
   }
 }
 
-@layer components {
-  /* Skeleton placeholder: a slow sweep of light across an unexposed plate. */
-  .skeleton {
-    background: linear-gradient(
-      100deg,
-      var(--color-plate) 30%,
-      color-mix(in oklab, var(--color-raised) 80%, var(--color-plate)) 50%,
-      var(--color-plate) 70%
-    );
-    background-size: 200% 100%;
-    animation: var(--animate-shimmer);
-  }
+/* ---------------------------------------------------------------------------
+   Motion
+   --------------------------------------------------------------------------- */
 
-  .field {
-    width: 100%;
-    border-radius: 6px;
-    border: 1px solid var(--color-edge);
-    background: var(--color-plate);
-    color: var(--color-paper);
-    padding: 0.55rem 0.75rem;
-    font-size: var(--text-body);
-    line-height: 1.5;
-  }
+/* Opening a slide puts it in the projector: the picture travels from the mount
+   to the screen while the room goes dark behind it. Only views wrapped in
+   <LightsTransition> and <SlideMorph> take part; other navigation is instant. */
+::view-transition {
+  pointer-events: none;
+}
 
-  .field::placeholder {
-    color: color-mix(in oklab, var(--color-mist) 75%, var(--color-plate));
-  }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: ease-in-out;
+}
 
-  .field:hover {
-    border-color: var(--color-mist);
-  }
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation-duration: 420ms;
+  animation-timing-function: ease-in-out;
+}
 
-  .field:focus-visible {
-    outline-offset: 1px;
-    border-color: var(--color-sodium);
-  }
+::view-transition-group(.slide-morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-settle);
+  z-index: 10;
+}
+::view-transition-old(.slide-morph),
+::view-transition-new(.slide-morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 260ms;
+}
 
-  .field[aria-invalid="true"] {
-    border-color: var(--color-halpha);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: 6px;
-    padding: 0.55rem 1rem;
-    font-size: var(--text-small);
-    font-weight: 700;
-    line-height: 1.4;
-    white-space: nowrap;
-    border: 1px solid transparent;
-    transition:
-      background-color 150ms,
-      border-color 150ms,
-      color 150ms;
-    cursor: pointer;
-  }
-
-  .btn:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-
-  .btn-primary {
-    background: var(--color-sodium);
-    color: var(--color-night);
-  }
-
-  .btn-primary:not(:disabled):hover {
-    background: var(--color-sodium-deep);
-  }
-
-  .btn-quiet {
-    border-color: var(--color-edge);
-    color: var(--color-paper);
-    background: transparent;
-  }
-
-  .btn-quiet:not(:disabled):hover {
-    border-color: var(--color-paper);
-    background: color-mix(in oklab, var(--color-raised) 60%, transparent);
-  }
-
-  .btn-danger {
-    border-color: var(--color-halpha);
-    color: var(--color-halpha);
-    background: transparent;
-  }
-
-  .btn-danger:not(:disabled):hover {
-    background: var(--color-halpha);
-    color: var(--color-night);
-  }
-
-  .btn-danger-solid {
-    background: var(--color-halpha);
-    color: var(--color-night);
-  }
-
-  .btn-danger-solid:not(:disabled):hover {
-    background: #ff6f63;
-  }
-
-  .link {
-    color: var(--color-paper);
-    text-decoration: underline;
-    text-decoration-color: var(--color-sodium);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-
-  .link:hover {
-    text-decoration-thickness: 2px;
-  }
+/* Captions of the projection: gone at once, back when the picture has landed. */
+::view-transition-old(.lights) {
+  animation-duration: 140ms;
+}
+::view-transition-new(.lights) {
+  animation-duration: 240ms;
+  animation-delay: 180ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+  ::before,
+  ::after {
     scroll-behavior: auto !important;
   }
-
-  .skeleton {
-    animation: none;
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 120ms !important;
+    animation-delay: 0s !important;
+  }
+  ::view-transition-old(.slide-morph) {
+    display: none;
+  }
+  ::view-transition-new(.slide-morph) {
+    animation: none !important;
   }
 }

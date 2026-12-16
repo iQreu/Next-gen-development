@@ -1,0 +1,200 @@
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* clip, not hidden: a hidden box can still be scrolled by the browser when a
+     slide gets focus, and the camera would not know. */
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.stage[data-grabbing] {
+  cursor: grabbing;
+}
+.stage[data-grabbing] .world {
+  pointer-events: none;
+}
+.stage[data-marking] .world a {
+  cursor: crosshair;
+}
+.stage[data-loupe],
+.stage[data-loupe] .world a {
+  cursor: none;
+}
+
+.world {
+  --k: 1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  /* A layer of its own, repainted sharp whenever the scale settles. */
+  backface-visibility: hidden;
+}
+.world[data-moving] {
+  will-change: transform;
+}
+
+.place,
+.undeveloped {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  transform-origin: 0 0;
+}
+.place {
+  contain: layout style;
+}
+/* Print never gets smaller than 12 px on the screen while it is shown. */
+.place :global(.slide-card),
+.undeveloped :global(.slide-card) {
+  --print-size: max(12.6px, calc(12px / var(--k)));
+}
+.place :global(.slide-meta) {
+  font-size: max(0.8em, calc(12px / var(--k)));
+}
+/* The ruler already says it, over the whole column. */
+.world[data-arrangement="year"] :global(.slide-year) {
+  display: none;
+}
+
+/* On touch the checkbox keeps its 44 px whatever the scale. */
+@media (pointer: coarse) {
+  .place :global(.slide-check) {
+    width: max(2.75rem, calc(2.75rem / var(--k)));
+    height: max(2.75rem, calc(2.75rem / var(--k)));
+  }
+  .place :global(.slide-check-box) {
+    scale: max(1, calc(1 / var(--k)));
+    transform-origin: 100% 100%;
+  }
+  .place {
+    --check-room: max(1.75rem, calc(1.625rem / var(--k)));
+  }
+}
+/* From afar the box would be a speck; slides are marked with the pencil tool or
+   the space bar, and the mark itself gets heavier. */
+.world[data-far] :global(.slide-check:not(:focus-within)) {
+  display: none;
+}
+.world[data-far] :global(.pencil-body) {
+  stroke-width: 2.8;
+}
+
+/* Cached results arrive before this would be seen. */
+.undeveloped {
+  animation: wait 240ms 220ms ease-out backwards;
+}
+@keyframes wait {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- names of groups ------------------------------------------------------ */
+
+.labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* A strip of paper tape laid on the glass. */
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.5rem 0.25rem;
+  border-radius: 2px;
+  background: var(--color-mount);
+  box-shadow: var(--shade-rest);
+  color: var(--color-ink);
+  white-space: nowrap;
+  transform-origin: 0 100%;
+}
+.labelName {
+  font-size: var(--text-sm);
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.labelNote {
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+  font-stretch: 78%;
+  font-weight: 550;
+}
+.label[data-short] .labelNote {
+  display: none;
+}
+
+/* The scale along the upper rim of the table. */
+.ruler {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  border-bottom: 1px solid var(--color-edge-strong);
+  background: var(--color-glass);
+  pointer-events: none;
+}
+.ruler svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+}
+.yearTicks {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+.gapTicks {
+  stroke: var(--color-edge-strong);
+  stroke-width: 1;
+}
+.labels[data-style="ruler"] .label {
+  padding: 0.625rem 0 0 0.375rem;
+  background: none;
+  box-shadow: none;
+}
+.labels[data-style="ruler"] .labelName {
+  font-size: 1.3125rem;
+  font-stretch: 122%;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.labels[data-tight] .label {
+  padding: 0.875rem 0 0 0.25rem;
+}
+.labels[data-tight] .labelName {
+  font-size: 1rem;
+  font-stretch: 112%;
+}
+
+.end {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undeveloped {
+    animation-delay: 0s;
+    animation-duration: 120ms;
+  }
+}

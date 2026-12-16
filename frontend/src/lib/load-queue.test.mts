@@ -142,6 +142,25 @@ describe("createLoadQueue", () => {
     assert.deepEqual(ctl.started, ["running", "hero"]);
   });
 
+  it("starts low-priority jobs only when nothing else waits", async () => {
+    const ctl = controllableLoader();
+    const queue = createLoadQueue(ctl.loader, 1);
+    void queue.enqueue("running");
+    void queue.enqueue("background-1", { priority: "low" });
+    const controller = new AbortController();
+    const dropped = queue.enqueue("background-2", { priority: "low", signal: controller.signal });
+    void queue.enqueue("visible");
+    assert.equal(queue.pendingCount, 3);
+    controller.abort();
+    await assert.rejects(dropped, { name: "AbortError" });
+    ctl.finish("running");
+    await tick();
+    ctl.finish("visible");
+    await tick();
+    assert.deepEqual(ctl.started, ["running", "visible", "background-1"]);
+    assert.equal(queue.pendingCount, 0);
+  });
+
   it("propagates loader failures and frees the slot", async () => {
     const ctl = controllableLoader();
     const queue = createLoadQueue(ctl.loader, 1);

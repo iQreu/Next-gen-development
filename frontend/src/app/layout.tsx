@@ -1,63 +1,57 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Spectral } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { Suspense } from "react";
-import { SiteHeader } from "@/components/site-header";
+import { ShellModeScript } from "@/components/shell/shell-mode";
+import { SiteHeader, SiteNote } from "@/components/shell/site-header";
 import { NavigationTracker } from "@/lib/navigation";
+import { HOME_TITLE } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const spectral = Spectral({
-  variable: "--font-spectral",
+// Variable in both weight and width: the width axis does the job of a second family.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin", "latin-ext"],
-  weight: ["300", "400"],
-  style: ["normal", "italic"],
+  axes: ["wdth"],
   display: "swap",
-});
-
-const atkinson = Atkinson_Hyperlegible_Next({
-  variable: "--font-atkinson",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  // No metric overrides exist for this family; use a plain system fallback.
-  adjustFontFallback: false,
-  fallback: ["Segoe UI", "system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "ScienceNet: zdjęcia kosmosu z archiwów NASA",
+    default: HOME_TITLE,
     template: "%s | ScienceNet",
   },
   description:
-    "Przeszukuj archiwum zdjęć NASA, oglądaj astronomiczne zdjęcie dnia i układaj własne kolekcje.",
+    "Przeszukuj archiwum zdjęć NASA, rozkładaj je jak slajdy na podświetlanym stole i zbieraj najlepsze w kolekcje.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#132a4e",
-  colorScheme: "dark",
+  themeColor: "#e3ece7",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pl" className={`${spectral.variable} ${atkinson.variable}`}>
-      <body className="flex min-h-dvh flex-col">
+    // suppressHydrationWarning: ShellModeScript sets data-light and data-view before hydration.
+    // The explicit name keeps React from skipping the page itself in a view
+    // transition; without it the room would go dark at once instead of fading.
+    <html
+      lang="pl"
+      className={archivo.variable}
+      style={{ viewTransitionName: "root" }}
+      suppressHydrationWarning
+    >
+      <body>
+        <ShellModeScript />
         <Providers>
           <Suspense fallback={null}>
             <NavigationTracker />
           </Suspense>
           <SiteHeader />
-          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[80rem] flex-1 px-4 pb-24 pt-8 outline-none sm:px-6 sm:pt-10">
+          <main id="main" tabIndex={-1}>
             {children}
           </main>
-          <footer className="border-t border-rule">
-            <div className="mx-auto flex max-w-[80rem] flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 text-caption text-mist sm:px-6">
-              <p>
-                Dane i zdjęcia: NASA Image and Video Library oraz Astronomy Picture of the Day. ScienceNet
-                jest niezależnym projektem i nie jest serwisem NASA.
-              </p>
-              <p>Wyniki wyszukiwań są zapisywane w lokalnej bazie danych.</p>
-            </div>
-          </footer>
+          <SiteNote />
         </Providers>
       </body>
     </html>

@@ -7,15 +7,6 @@ const dateFormatter = new Intl.DateTimeFormat("pl-PL", {
   timeZone: "UTC",
 });
 
-const dateTimeFormatter = new Intl.DateTimeFormat("pl-PL", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
-
 const numberFormatter = new Intl.NumberFormat("pl-PL");
 
 function parse(iso: string | null | undefined): Date | null {
@@ -27,11 +18,6 @@ function parse(iso: string | null | undefined): Date | null {
 export function formatDate(iso: string | null | undefined): string | null {
   const date = parse(iso);
   return date ? dateFormatter.format(date) : null;
-}
-
-export function formatDateTime(iso: string | null | undefined): string | null {
-  const date = parse(iso);
-  return date ? `${dateTimeFormatter.format(date)} UTC` : null;
 }
 
 export function formatYear(iso: string | null | undefined): string | null {
@@ -61,23 +47,10 @@ export const IMAGE_FORMS = ["zdjęcie", "zdjęcia", "zdjęć"] as const;
 export const RESULT_FORMS = ["wynik", "wyniki", "wyników"] as const;
 export const COLLECTION_FORMS = ["kolekcja", "kolekcje", "kolekcji"] as const;
 
-export const IMAGE_SOURCE_LABELS: Record<ImageSource, string> = {
-  nasa_images: "Archiwum zdjęć NASA",
-  apod: "Zdjęcie dnia (APOD)",
-  user: "Twój wpis",
-};
-
 export const IMAGE_SOURCE_SHORT: Record<ImageSource, string> = {
   nasa_images: "NASA",
   apod: "APOD",
   user: "Twój wpis",
-};
-
-export const SEARCH_SOURCE_LABELS: Record<SearchSource, string> = {
-  nasa: "NASA",
-  database: "baza danych",
-  "database+nasa": "baza danych + NASA",
-  "database-fallback": "baza danych (awaryjnie)",
 };
 
 export const SEARCH_SOURCE_NOTES: Record<SearchSource, string> = {
