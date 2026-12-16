@@ -12,7 +12,7 @@ Ten dokument jest kontraktem między backendem a frontendem. Zmiana kontraktu wy
 | R3 | Pełny CRUD | `images` (Create/Read/Update/Delete, PUT i PATCH) oraz `collections` (CRUD + dodawanie/usuwanie zdjęć) |
 | R4 | Zdjęcia ładują się strumieniowo, pojedynczo, asynchronicznie | (a) `GET /api/search/stream` zwraca wyniki jako NDJSON, element po elemencie; frontend renderuje każdy kafelek, gdy tylko przyjdzie. (b) Bajty zdjęć idą przez `GET /api/images/{id}/file` jako `StreamingResponse` (chunki, httpx stream). (c) Frontend ładuje obrazki przez kolejkę z limitem równoległości (domyślnie 4), każdy osobno, z płynnym pojawieniem się |
 | R5 | Lazy loading | IntersectionObserver dla obrazków (ładowanie dopiero w pobliżu viewportu), infinite scroll (sentinel), `next/dynamic` / `React.lazy` + `Suspense` dla cięższych komponentów (modal szczegółów, formularze, panel APOD) |
-| R6 | SPA | Jeden layout-powłoka po stronie klienta, nawigacja `next/link` / `router.push` bez przeładowań, stan wyszukiwania w URL (`?q=`) aktualizowany przez `router.replace`, dane pobierane z API w przeglądarce (TanStack Query) |
+| R6 | SPA | Jeden layout-powłoka po stronie klienta, nawigacja `next/link` / `router.push` bez przeładowań, stan wyszukiwania w URL (`?q=`): pierwsze wyszukiwanie przez `router.push`, kolejne przez `router.replace`, dane pobierane z API w przeglądarce (TanStack Query) |
 | R7 | FastAPI + Next | `backend/` i `frontend/` w jednym repo |
 
 ## 2. Struktura repo
@@ -163,13 +163,15 @@ Błąd w trakcie: `{"type":"error","detail":"..."}` i koniec strumienia. Nagłó
 
 - Next.js z `create-next-app` (App Router, TS, Tailwind, ESLint, `src/`), TanStack Query do danych i mutacji.
 - Język interfejsu: **polski**. Kod i nazwy: angielskie.
+- Wygląd i zachowanie widoków („Stół świetlny”) opisuje [DESIGN.md](DESIGN.md). Ta sekcja określa, co frontend musi mieć.
 - Wszystkie widoki to komponenty klienckie w powłoce SPA; nawigacja bez przeładowań.
 - Trasy:
-  - `/`: hero z APOD (leniwie ładowany komponent), pasek wyszukiwania, siatka wyników ze strumienia (`/api/search/stream`), znacznik źródła wyników (NASA / baza danych), infinite scroll po kolejnych stronach.
-  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`), dodawanie do kolekcji.
-  - `/library`: wszystko, co jest w bazie (`/api/images`), filtr po źródle i tekście, przycisk „Dodaj zdjęcie” (POST).
-  - `/collections` i `/collections/[id]`: CRUD kolekcji, usuwanie zdjęć z kolekcji.
-- Obrazki: komponent `LazyImage` (IntersectionObserver z `rootMargin` ~200px, kolejka ładowania z limitem równoległości 4, placeholder/skeleton, fade-in po `decode()`, obsługa błędu).
+  - `/`: ekran startowy z wyszukiwarką i zdjęciem dnia (APOD, dodatek: jego brak niczego nie psuje), a po podaniu frazy stół z wynikami ze strumienia (`/api/search/stream`). Źródło wyników (NASA / baza danych) opisane słowami. Kolejne strony wczytują się przy końcu wyników, a w układach innych niż trafność i w widoku całego stołu przyciskiem. Te same wyniki są dostępne jako lista.
+  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`), dodawanie do kolekcji, poprzednie i następne zdjęcie.
+  - `/library`: wszystko, co jest w bazie (`/api/images`), filtr po źródle i tekście, przycisk „Dodaj zdjęcie” (POST), zaznaczanie wielu zdjęć, dodawanie ich do kolekcji i usuwanie.
+  - `/collections` i `/collections/[id]`: CRUD kolekcji, usuwanie zdjęć z kolekcji, pokaz slajdów.
+- Adres: fraza jest w `?q=`, filtry biblioteki w `?q=&source=`. Pierwsze wyszukiwanie z ekranu startowego idzie przez `router.push`, żeby „Wstecz” wracało na ekran startowy. Każda następna zmiana frazy to `router.replace`.
+- Obrazki: komponent `LazyImage` (IntersectionObserver z `rootMargin` ~200px, kolejka ładowania z limitem równoległości 4, placeholder, pojawienie się po `decode()`, obsługa błędu). Na stole zamiast obserwatora decyduje kamera: w DOM są tylko slajdy w pobliżu ekranu. Miniatury potrzebne tylko do układu według koloru czekają w tej samej kolejce za widocznymi.
 - Strumień: `fetch` + `ReadableStream` reader + parsowanie NDJSON linia po linii, `AbortController` przy zmianie zapytania.
 - Stany: ładowanie, pusto, błąd (komunikat z `detail`), brak połączenia z backendem.
 - Plik `frontend/.env.example` z `NEXT_PUBLIC_API_URL=http://localhost:8000`.

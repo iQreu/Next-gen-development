@@ -17,7 +17,7 @@
         <mxCell id="fe" value="Frontend: Next.js SPA — http://localhost:3000" style="swimlane;startSize=40;collapsible=0;fontStyle=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#F4F8FD;" vertex="1" parent="1">
           <mxGeometry x="320" y="80" width="440" height="880" as="geometry" />
         </mxCell>
-        <mxCell id="fe_shell" value="Next.js (App Router, TS, Tailwind), kod w przeglądarce&#10;Powłoka SPA: app/layout.tsx + QueryClientProvider&#10;nawigacja bez przeładowań: next/link, router.push&#10;stan wyszukiwania w URL: router.replace(?q=)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+        <mxCell id="fe_shell" value="Next.js (App Router, TS, Tailwind), kod w przeglądarce&#10;Powłoka SPA: app/layout.tsx + QueryClientProvider&#10;nawigacja bez przeładowań: next/link, router.push&#10;stan wyszukiwania w URL (?q=): router.push, potem replace" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
           <mxGeometry x="20" y="60" width="400" height="90" as="geometry" />
         </mxCell>
         <mxCell id="fe_pages" value="Strony (komponenty klienckie, UI po polsku)&#10;/  ·  /image/[id]  ·  /library&#10;/collections  ·  /collections/[id]" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">

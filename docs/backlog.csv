@@ -161,7 +161,7 @@ Strona główna: APOD i wyszukiwarka,Story,"Jako użytkownik chcę na stronie g�
 
 Kryteria akceptacji:
 - Hero z APOD ładowany leniwie.
-- Fraza w URL (?q=) aktualizowana przez router.replace; odświeżenie strony odtwarza wyszukiwanie.
+- Fraza w URL (?q=) ustawiana przez router.push przy pierwszym wyszukiwaniu i router.replace przy kolejnych; odświeżenie strony odtwarza wyszukiwanie.
 - Znacznik źródła wyników (NASA / baza danych / tryb awaryjny).
 - Stany: ładowanie, brak wyników, błąd (komunikat z detail).",Highest,frontend,,Frontend SPA,5
 Widok szczegółów zdjęcia /image/[id],Story,"Jako użytkownik chcę obejrzeć zdjęcie w dużej rozdzielczości i nim zarządzać.

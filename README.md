@@ -1,12 +1,12 @@
 # ScienceNet
 
-ScienceNet to portal naukowy do przeglądania zdjęć NASA. Wyszukujesz zdjęcia w NASA Image and Video Library, na stronie głównej widzisz zdjęcie dnia (APOD), a zdjęcia możesz zapisywać, edytować i układać w kolekcje. Każde wyszukiwanie trafia do NASA tylko raz. Kolejne zapytania o tę samą frazę obsługuje lokalna baza (cache-first). Wyniki przychodzą strumieniowo, kafelek po kafelku, a obrazki ładują się leniwie, pojedynczo i asynchronicznie.
+ScienceNet to portal naukowy do przeglądania zdjęć NASA. Wyszukujesz zdjęcia w NASA Image and Video Library, a wyniki lądują jak slajdy na podświetlanym stole: możesz je przesuwać, przybliżać i układać według roku, koloru albo ośrodka. Na stronie głównej widzisz zdjęcie dnia (APOD), a zdjęcia możesz zapisywać, edytować i układać w kolekcje. Każde wyszukiwanie trafia do NASA tylko raz. Kolejne zapytania o tę samą frazę obsługuje lokalna baza (cache-first). Wyniki przychodzą strumieniowo, slajd po slajdzie, a obrazki ładują się leniwie, pojedynczo i asynchronicznie.
 
 - **Backend:** FastAPI, SQLAlchemy 2 (async) + aiosqlite (SQLite), httpx, pytest
 - **Frontend:** Next.js (App Router, TypeScript, Tailwind) jako SPA, TanStack Query
 - **Interfejs:** po polsku; kod i identyfikatory po angielsku
 
-Kontrakt między backendem a frontendem (endpointy, kształty JSON, format strumienia, reguły cache-first, zmienne środowiskowe) opisuje **[docs/SPEC.md](docs/SPEC.md)**. Ten plik jest wiążący. Każda zmiana kontraktu zaczyna się od jego aktualizacji.
+Kontrakt między backendem a frontendem (endpointy, kształty JSON, format strumienia, reguły cache-first, zmienne środowiskowe) opisuje **[docs/SPEC.md](docs/SPEC.md)**. Ten plik jest wiążący. Każda zmiana kontraktu zaczyna się od jego aktualizacji. Wygląd i zachowanie interfejsu opisuje [docs/DESIGN.md](docs/DESIGN.md).
 
 ---
 
@@ -18,7 +18,7 @@ Kontrakt między backendem a frontendem (endpointy, kształty JSON, format strum
 | R2 | Kolejne wyszukiwania startują z bazy, do NASA idą tylko przy braku danych | Znormalizowana fraza jest kluczem w `search_queries`. Trafienie zwraca `source: "database"`, brak zwraca `source: "nasa"` (po zapisie do bazy). APOD jest cache'owany po dacie | §5 |
 | R3 | Pełny CRUD | `images`: GET/POST/PUT/PATCH/DELETE. `collections`: pełny CRUD oraz dodawanie i usuwanie zdjęć | §6 |
 | R4 | Zdjęcia ładują się strumieniowo, pojedynczo i asynchronicznie | NDJSON z `/api/search/stream` (wynik po wyniku), bajty zdjęć przez `StreamingResponse` z cache dyskowym, kolejka ładowania obrazków (max 4 równolegle) | §6, §7 |
-| R5 | Lazy loading | IntersectionObserver dla obrazków, infinite scroll (sentinel), `next/dynamic` / `React.lazy` + `Suspense` dla cięższych komponentów | §1, §7 |
+| R5 | Lazy loading | IntersectionObserver dla obrazków, kolejne strony wyników przy końcu stołu lub listy, `next/dynamic` dla cięższych komponentów | §1, §7 |
 | R6 | SPA | Jedna powłoka po stronie klienta, nawigacja `next/link` / `router.push` bez przeładowań, fraza w URL (`?q=`), dane pobierane z API w przeglądarce (TanStack Query) | §1, §7 |
 | R7 | FastAPI + Next.js | `backend/` i `frontend/` w jednym repozytorium | §2 |
 
@@ -55,7 +55,7 @@ Pełny diagram ze wszystkimi strzałkami i endpointami: [docs/architecture.drawi
 {"type":"done","count":24}
 ```
 
-Frontend czyta strumień przez `fetch` + `ReadableStream` i renderuje kafelek natychmiast po przyjściu linii. Bajty zdjęć idą przez `GET /api/images/{id}/file?variant=thumb|full` (proxy z cache dyskowym i allowlistą hostów; obce hosty dostają `307`).
+Frontend czyta strumień przez `fetch` + `ReadableStream` i kładzie slajd na stole natychmiast po przyjściu linii. Bajty zdjęć idą przez `GET /api/images/{id}/file?variant=thumb|full` (proxy z cache dyskowym i allowlistą hostów; obce hosty dostają `307`).
 
 ---
 
@@ -163,7 +163,7 @@ cd backend
 .venv/bin/python -m pytest              # Linux / macOS
 ```
 
-Frontend (testy jednostkowe kolejki ładowania i parsera NDJSON, lint, kontrola typów, kompilacja produkcyjna):
+Frontend (testy jednostkowe logiki: strumień, kolejka ładowania, układy stołu, formularze; lint, kontrola typów, kompilacja produkcyjna):
 
 ```bash
 cd frontend
@@ -219,8 +219,9 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 │   └── .env.example
 ├── frontend/                Next.js (App Router) jako SPA
 │   ├── src/app/             trasy: /, /image/[id], /library, /collections, /collections/[id]
-│   ├── src/components/      komponenty UI (m.in. LazyImage, formularze, dialogi)
-│   ├── src/lib/             klient API, czytnik NDJSON, kolejka ładowania obrazków
+│   ├── src/features/        widoki: stół, projekcja, biblioteka, kolekcje
+│   ├── src/components/      wspólne elementy: slajd, dialogi, pola, nagłówek strony
+│   ├── src/lib/             klient API, czytnik NDJSON, kolejka ładowania obrazków, stan wspólny dla widoków
 │   ├── package.json
 │   └── .env.example
 ├── docs/                    specyfikacja, diagramy, backlog
@@ -233,6 +234,7 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 | Plik | Zawartość | Czym otworzyć |
 |------|-----------|---------------|
 | [docs/SPEC.md](docs/SPEC.md) | Kontrakt API, model danych, reguły cache-first | Dowolny podgląd Markdown |
+| [docs/DESIGN.md](docs/DESIGN.md) | Wygląd i zachowanie interfejsu: pomysł, kolory, typografia, widoki, dostępność | Dowolny podgląd Markdown |
 | [docs/architecture.drawio](docs/architecture.drawio) | Architektura: przeglądarka → Next.js SPA → FastAPI → SQLite / media_cache → NASA, strzałki opisane endpointami | **draw.io / diagrams.net**: app.diagrams.net → *File → Open from → Device*, draw.io Desktop albo rozszerzenie VS Code „Draw.io Integration” |
 | [docs/erd.drawio](docs/erd.drawio) | ERD: `images`, `search_queries`, `search_results`, `collections`, `collection_items` z kolumnami, PK/FK i licznościami | **draw.io / diagrams.net** (jak wyżej) |
 | [docs/search-flow.bpmn](docs/search-flow.bpmn) | BPMN 2.0: wyszukiwanie cache-first (tory Użytkownik / System ScienceNet, uczestnik NASA, fallback, strumieniowanie) | **Bizagi Modeler** (*Plik → Importuj → BPMN*), **bpmn.io** (demo.bpmn.io, przeciągnij plik), Camunda Modeler |
