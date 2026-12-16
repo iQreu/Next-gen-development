@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="ScienceNet docs generator" version="24.7.17" type="device">
+  <diagram id="architecture" name="Architektura">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2240" pageHeight="1140" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="ScienceNet: architektura systemu" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="12" width="700" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Kontrakt: docs/SPEC.md · frontend http://localhost:3000 → backend http://localhost:8000 → SQLite / NASA" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="46" width="900" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="Przeglądarka&#10;(użytkownik)" style="rounded=1;arcSize=10;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fe" value="Frontend: Next.js SPA — http://localhost:3000" style="swimlane;startSize=40;collapsible=0;fontStyle=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#F4F8FD;" vertex="1" parent="1">
+          <mxGeometry x="320" y="80" width="440" height="880" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_shell" value="Next.js (App Router, TS, Tailwind), kod w przeglądarce&#10;Powłoka SPA: app/layout.tsx + QueryClientProvider&#10;nawigacja bez przeładowań: next/link, router.push&#10;stan wyszukiwania w URL: router.replace(?q=)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="60" width="400" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_pages" value="Strony (komponenty klienckie, UI po polsku)&#10;/  ·  /image/[id]  ·  /library&#10;/collections  ·  /collections/[id]" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="175" width="400" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_lazy" value="Leniwe komponenty: next/dynamic, React.lazy&#10;+ Suspense (hero APOD, modal, formularze)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="290" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_query" value="TanStack Query&#10;useQuery: APOD, biblioteka, kolekcje, szczegóły&#10;useMutation: POST / PUT / PATCH / DELETE&#10;+ invalidacja cache zapytań&#10;klient API: NEXT_PUBLIC_API_URL" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="395" width="400" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_stream" value="Czytnik strumienia NDJSON&#10;fetch + ReadableStream.getReader()&#10;parsowanie linia po linii → kafelek po kafelku&#10;AbortController · infinite scroll (sentinel)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="580" width="400" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fe_img" value="LazyImage&#10;IntersectionObserver (rootMargin ~200px)&#10;kolejka ładowania: max 4 równolegle&#10;skeleton → fade-in po decode()&#10;obsługa błędu ładowania" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+          <mxGeometry x="20" y="710" width="400" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="be" value="Backend: FastAPI + uvicorn — http://localhost:8000" style="swimlane;startSize=40;collapsible=0;fontStyle=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#F5FAF4;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="720" height="880" as="geometry" />
+        </mxCell>
+        <mxCell id="be_cfg" value="app/main.py: CORSMiddleware (CORS_ORIGINS = http://localhost:3000)&#10;lifespan → create_all (tabele przy starcie) · Settings z .env&#10;NASA_API_KEY · DATABASE_URL · MEDIA_CACHE_DIR · HTTP_TIMEOUT_SECONDS" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="be">
+          <mxGeometry x="20" y="60" width="680" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="be_routers" value="Routery (APIRouter, prefiks /api)" style="swimlane;startSize=30;collapsible=0;fontStyle=1;fontSize=12;fillColor=#e7f2e4;strokeColor=#82b366;swimlaneFillColor=#FFFFFF;" vertex="1" parent="be">
+          <mxGeometry x="20" y="190" width="260" height="670" as="geometry" />
+        </mxCell>
+        <mxCell id="r_health" value="GET /api/health&#10;{&quot;status&quot;: &quot;ok&quot;}" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="40" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="r_schemas" value="Schematy Pydantic&#10;Image · Page[T] · SearchResponse&#10;Collection · CollectionDetail" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#F5F5F5;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="115" width="230" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="r_apod" value="apod&#10;GET /api/apod?date=YYYY-MM-DD" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="215" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="r_crud" value="images · collections&#10;CRUD + /collections/{id}/items" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="300" width="230" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="r_search" value="search&#10;GET /api/search&#10;GET /api/search/stream&#10;(StreamingResponse, NDJSON)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="390" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="r_file" value="images: plik&#10;GET /api/images/{id}/file&#10;?variant=thumb|full&#10;StreamingResponse lub 307" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_routers">
+          <mxGeometry x="15" y="530" width="230" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s_data" value="Warstwa danych&#10;SQLAlchemy 2 (async) + aiosqlite&#10;modele ORM, AsyncSession" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="be">
+          <mxGeometry x="340" y="190" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="be_services" value="Serwisy (logika domenowa)" style="swimlane;startSize=30;collapsible=0;fontStyle=1;fontSize=12;fillColor=#e7f2e4;strokeColor=#82b366;swimlaneFillColor=#FFFFFF;" vertex="1" parent="be">
+          <mxGeometry x="340" y="360" width="360" height="500" as="geometry" />
+        </mxCell>
+        <mxCell id="s_apod" value="ApodService: cache-first po dacie&#10;nasa_id = apod-YYYY-MM-DD&#10;400/404 dla dziś → dzień wcześniej" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_services">
+          <mxGeometry x="15" y="45" width="330" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="s_crud" value="ImageService · CollectionService&#10;CRUD, is_modified, kaskady&#10;leniwy duży URL (manifest /asset)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_services">
+          <mxGeometry x="15" y="130" width="330" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="s_search" value="SearchService (cache-first)&#10;normalize(q) → search_queries&#10;trafienie: baza (+ kolejna strona z NASA)&#10;brak: NASA → upsert images → search_results&#10;błąd NASA: database-fallback lub 502" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_services">
+          <mxGeometry x="15" y="210" width="330" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s_media" value="MediaProxy&#10;cache dyskowy, odczyt chunkami 64 KiB&#10;httpx stream + plik tymczasowy&#10;→ atomowe przeniesienie do cache&#10;allowlista hostów (ochrona SSRF)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#82b366;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="be_services">
+          <mxGeometry x="15" y="360" width="330" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="SQLite: sciencenet.db&#10;images · search_queries&#10;search_results · collections&#10;collection_items" style="shape=cylinder3;whiteSpace=wrap;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1900" y="265" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_apod" value="NASA APOD&#10;api.nasa.gov/planetary/apod&#10;(klucz: NASA_API_KEY / DEMO_KEY)" style="rounded=1;arcSize=10;whiteSpace=wrap;dashed=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1900" y="480" width="280" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_images" value="NASA Image and Video Library&#10;images-api.nasa.gov (bez klucza)&#10;&#10;/search · /asset/{nasa_id}" style="rounded=1;arcSize=10;whiteSpace=wrap;dashed=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1900" y="575" width="280" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_cdn" value="Hosty bajtów zdjęć (allowlista)&#10;*.nasa.gov (np. images-assets)&#10;i.ytimg.com · img.youtube.com&#10;i.vimeocdn.com" style="rounded=1;arcSize=10;whiteSpace=wrap;dashed=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1900" y="786" width="280" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="media_cache" value="media_cache/ na dysku&#10;(MEDIA_CACHE_DIR)&#10;pliki zdjęć: thumb / full" style="shape=cylinder3;whiteSpace=wrap;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1900" y="880" width="280" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="Legenda: niebieski = frontend (kod w przeglądarce), zielony = backend FastAPI, żółty = dane lokalne, czerwony przerywany = zewnętrzne API NASA i hosty mediów.&#10;Cache-first (R2): wyszukiwanie i APOD najpierw z SQLite; do NASA tylko przy braku danych lub przy dociąganiu kolejnej strony. Pole source: nasa | database | database+nasa | database-fallback.&#10;NDJSON (R4a): {&quot;type&quot;:&quot;meta&quot;} → {&quot;type&quot;:&quot;item&quot;} × N → {&quot;type&quot;:&quot;done&quot;}; błąd w trakcie → {&quot;type&quot;:&quot;error&quot;}. Hosty spoza allowlisty (wpisy użytkownika) → 307 Location na oryginalny URL." style="shape=note;size=16;whiteSpace=wrap;fillColor=#FFFDF0;strokeColor=#BFB78F;fontSize=12;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1010" width="2140" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e_browser_fe" value="HTTP :3000&#10;(HTML + JS)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="browser" target="fe_shell">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_shell_pages" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="fe_shell" target="fe_pages">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fe_apod" value="GET /api/apod (JSON)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="fe_query" target="r_apod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fe_crud" value="REST JSON (CRUD)&#10;/api/images, /api/collections" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="fe_query" target="r_crud">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fe_stream" value="GET /api/search/stream&#10;application/x-ndjson" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="fe_stream" target="r_search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fe_file" value="GET /api/images/{id}/file&#10;bajty zdjęcia (chunki)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="fe_img" target="r_file">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_apod" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r_apod" target="s_apod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_crud" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r_crud" target="s_crud">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_search" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r_search" target="s_search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r_file" value="" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r_file" target="s_media">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_services_data" value="AsyncSession" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="be_services" target="s_data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_data_db" value="SQL przez aiosqlite&#10;(DATABASE_URL)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;startArrow=block;startFill=1;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_data" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_apod_nasa" value="HTTPS GET /planetary/apod&#10;?api_key&amp;date&amp;thumbs=true" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_apod" target="ext_apod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_crud_nasa" value="HTTPS GET /asset/{nasa_id}&#10;(leniwie: duży URL)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.15714285714285714;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_crud" target="ext_images">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_search_nasa" value="HTTPS GET /search?q=…&#10;&amp;media_type=image&amp;page=N" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_search" target="ext_images">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_media_cdn" value="HTTPS httpx stream&#10;(chunki → klient + plik tmp)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_media" target="ext_cdn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_media_cache" value="odczyt / zapis plików&#10;(tmp → rename)" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeColor=#333333;strokeWidth=1.5;startArrow=block;startFill=1;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.305;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_media" target="media_cache">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

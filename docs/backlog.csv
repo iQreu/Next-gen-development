@@ -1,0 +1,236 @@
+Summary,Issue Type,Description,Priority,Labels,Epic Name,Epic Link,Story Points
+Backend API,Epic,"Szkielet backendu FastAPI zgodny z docs/SPEC.md: konfiguracja z .env, baza SQLite (SQLAlchemy 2 async), schematy Pydantic, jednolity format błędów, CORS dla frontendu.",Highest,backend api,Backend API,,
+Cache-first NASA,Epic,"Wyszukiwanie w NASA Image and Video Library i zdjęcie dnia APOD z logiką cache-first (SPEC §5): baza najpierw, NASA tylko przy braku danych. Wymagania R1 i R2.",Highest,backend nasa cache,Cache-first NASA,,
+CRUD,Epic,Pełny CRUD zdjęć (images) i kolekcji (collections + elementy) zgodnie z SPEC §6. Wymaganie R3.,High,backend crud,CRUD,,
+Streaming & lazy loading,Epic,"Strumieniowanie wyników (NDJSON), strumieniowe proxy bajtów zdjęć z cache dyskowym, kolejka ładowania obrazków i lazy loading w UI. Wymagania R4 i R5.",High,streaming lazyloading,Streaming & lazy loading,,
+Frontend SPA,Epic,"Aplikacja Next.js (App Router, TypeScript, Tailwind) działająca jako SPA z TanStack Query; interfejs po polsku (SPEC §7). Wymaganie R6.",High,frontend spa,Frontend SPA,,
+Dokumentacja/Diagramy,Epic,"README, diagram architektury i ERD (draw.io), proces wyszukiwania w BPMN 2.0 (Bizagi Modeler / bpmn.io), backlog CSV do importu w Jira lub Asana.",Medium,docs,Dokumentacja/Diagramy,,
+Testy,Epic,"Automatyczne testy backendu (pytest, NASA zamockowana, bez sieci) oraz weryfikacja frontendu (lint, build, testy smoke).",High,tests,Testy,,
+Szkielet aplikacji FastAPI i konfiguracja,Task,"Utworzyć backend/app (main.py, config, lifespan z create_all) oraz backend/.env.example ze zmiennymi z SPEC §3 (DATABASE_URL, NASA_API_KEY, NASA_IMAGES_BASE_URL, NASA_APOD_URL, CORS_ORIGINS, MEDIA_CACHE_DIR, HTTP_TIMEOUT_SECONDS).
+
+Kryteria akceptacji:
+- `uvicorn app.main:app --port 8000` startuje bez błędów na czystym repo.
+- GET /api/health zwraca 200 i {""status"": ""ok""}.
+- Każdą zmienną z SPEC §3 można nadpisać przez środowisko lub plik .env; wartości domyślne jak w SPEC.
+- Tabele są tworzone automatycznie przy starcie (create_all w lifespan).",Highest,backend api,,Backend API,3
+Modele SQLAlchemy i sesja async,Story,"Jako deweloper chcę mieć modele images, search_queries, search_results, collections, collection_items (SPEC §4) z sesją AsyncSession (aiosqlite), aby serwisy mogły trwale zapisywać dane.
+
+Kryteria akceptacji:
+- Kolumny, typy i ograniczenia zgodne z SPEC §4 i docs/erd.drawio.
+- images.nasa_id i search_queries.query są unikalne.
+- Usunięcie zdjęcia usuwa jego wiersze w search_results i collection_items.
+- Usunięcie kolekcji usuwa jej collection_items.
+- keywords przechowywane jako JSON (lista napisów).",Highest,backend db,,Backend API,5
+Schematy Pydantic i format błędów,Story,"Jako frontend chcę stabilnych kształtów JSON: Image (z thumb_src i full_src), Page<T>, SearchResponse, Collection, CollectionDetail.
+
+Kryteria akceptacji:
+- Odpowiedzi zgodne z przykładami z SPEC §6 (nazwy pól, typy, null).
+- Daty w ISO 8601.
+- Błędy w formacie {""detail"": ""...""}; 404 dla nieistniejących zasobów, 422 dla błędów walidacji.
+- thumb_src i full_src to ścieżki względne /api/images/{id}/file?variant=...",High,backend api,,Backend API,3
+CORS dla frontendu,Task,"Skonfigurować CORSMiddleware na podstawie CORS_ORIGINS.
+
+Kryteria akceptacji:
+- Żądania (także preflight OPTIONS) z http://localhost:3000 są akceptowane.
+- Lista originów pochodzi ze zmiennej CORS_ORIGINS (wiele wartości rozdzielonych przecinkami).",High,backend api,,Backend API,1
+Klient NASA Image and Video Library,Story,"Jako system chcę pobierać wyniki z https://images-api.nasa.gov/search (httpx, timeout HTTP_TIMEOUT_SECONDS) i mapować je na images wg SPEC §5.
+
+Kryteria akceptacji:
+- collection.items[].data[0] mapowane na nasa_id, title, description, center, photographer, date_created, keywords, media_type.
+- thumb_url z links[] o rel == ""preview""; image_url wyznaczony wzorcem ~thumb.jpg → ~medium.jpg.
+- Spacje i znaki specjalne w URL-ach NASA są poprawnie kodowane.
+- Błąd sieci, timeout lub odpowiedź 5xx są zgłaszane jako jeden typ wyjątku obsługiwany przez serwis.",Highest,backend nasa,,Cache-first NASA,3
+Wyszukiwanie cache-first GET /api/search,Story,"Jako użytkownik chcę, aby pierwsze wyszukiwanie frazy szło do NASA, a kolejne były obsługiwane z bazy (wymagania R1, R2).
+
+Kryteria akceptacji:
+- Pierwsze zapytanie: wywołanie NASA (strona 1, 100 wyników), zapis images, search_queries i search_results; odpowiedź ma source = ""nasa"".
+- Ponowne zapytanie (także "" Pluto "" vs ""pluto"") nie wywołuje NASA; source = ""database"".
+- Strona poza pobranymi wynikami, gdy NASA ma więcej (nasa_pages_fetched * 100 < total_hits, max 10 stron): dociągnięcie kolejnej strony, source = ""database+nasa"".
+- refresh=true wymusza ponowne pobranie strony 1 z NASA.
+- Puste q → 422; page_size spoza 1..100 → 422.
+- Odpowiedź ma kształt SearchResponse (items, total, page, page_size, has_more, query, source).",Highest,backend nasa cache,,Cache-first NASA,8
+Fallback przy awarii NASA,Story,"Jako użytkownik chcę dostać wyniki z lokalnej bazy, gdy NASA jest niedostępna.
+
+Kryteria akceptacji:
+- Błąd lub timeout NASA i są obrazy pasujące LIKE po title/description/keywords → 200 z source = ""database-fallback"".
+- Brak lokalnych dopasowań → 502 z czytelnym komunikatem w detail.
+- Zachowanie opisane w docs/search-flow.bpmn.",High,backend nasa cache,,Cache-first NASA,3
+Upsert bez nadpisywania edycji użytkownika,Story,"Jako użytkownik, który poprawił opis zdjęcia z NASA, nie chcę stracić zmian po odświeżeniu danych.
+
+Kryteria akceptacji:
+- Upsert images po nasa_id.
+- Wpis z is_modified = true zachowuje edytowane pola po ponownym pobraniu z NASA (także refresh=true).",Medium,backend nasa,,Cache-first NASA,2
+APOD cache-first GET /api/apod,Story,"Jako użytkownik chcę widzieć zdjęcie dnia NASA (APOD) na stronie głównej.
+
+Kryteria akceptacji:
+- Pierwsze wywołanie dla daty → NASA APOD (api_key, date, thumbs=true), zapis z nasa_id = apod-YYYY-MM-DD i source = ""apod"".
+- Kolejne wywołania dla tej samej daty nie wywołują NASA.
+- Dla wideo thumb_url = thumbnail_url, media_type = ""video"".
+- Gdy dzisiejszego APOD jeszcze nie ma (400/404 dla bieżącej daty UTC) → zwracany jest dzień wcześniejszy.
+- Nieprawidłowa data → 422.",High,backend nasa apod,,Cache-first NASA,5
+Leniwe ustalanie dużego URL zdjęcia (manifest /asset),Story,"Jako użytkownik oglądający szczegóły chcę dostać zdjęcie w najlepszej dostępnej jakości.
+
+Kryteria akceptacji:
+- Pierwszy GET /api/images/{id} dla wpisu NASA bez potwierdzonego dużego URL pobiera {NASA_IMAGES_BASE_URL}/asset/{nasa_id}.
+- Wybierany jest ~large, potem ~medium, potem ~orig (tylko jpg/png); wynik zapisany w image_url.
+- Kolejne GET dla tego zdjęcia nie wywołują NASA.
+- Błąd manifestu nie psuje odpowiedzi (zostaje dotychczasowy image_url).",Medium,backend nasa,,Cache-first NASA,3
+Lista i szczegóły zdjęć,Story,"Jako użytkownik chcę przeglądać wszystko, co jest w bazie.
+
+Kryteria akceptacji:
+- GET /api/images zwraca Page<Image>, parametry page, page_size, source, q (LIKE po title/description).
+- Sortowanie updated_at malejąco.
+- GET /api/images/{id} zwraca Image albo 404.",High,backend crud,,CRUD,3
+Dodawanie własnego zdjęcia (POST /api/images),Story,"Jako użytkownik chcę dodać własne zdjęcie do biblioteki.
+
+Kryteria akceptacji:
+- Wymagane title (1..300) i image_url (http/https); pozostałe pola opcjonalne.
+- Wpis ma source = ""user"" i nasa_id = null.
+- Odpowiedź 201 z Image; błędne dane → 422.",High,backend crud,,CRUD,2
+"Edycja i usuwanie zdjęć (PUT, PATCH, DELETE)",Story,"Jako użytkownik chcę poprawiać opisy i usuwać zdjęcia.
+
+Kryteria akceptacji:
+- PUT aktualizuje wszystkie pola edytowalne, PATCH tylko przesłane.
+- Edycja wpisu NASA ustawia is_modified = true.
+- image_url i thumb_url można zmieniać tylko dla source = ""user"".
+- DELETE zwraca 204 i usuwa powiązania z wynikami wyszukiwania i kolekcjami.
+- Nieistniejące id → 404.",High,backend crud,,CRUD,3
+CRUD kolekcji,Story,"Jako użytkownik chcę tworzyć własne kolekcje zdjęć.
+
+Kryteria akceptacji:
+- GET /api/collections zwraca listę z image_count i cover_src.
+- POST (name 1..120, description opcjonalny) → 201 Collection; PUT → Collection; DELETE → 204.
+- GET /api/collections/{id} zwraca CollectionDetail ze zdjęciami.
+- Nieistniejąca kolekcja → 404; pusta nazwa → 422.",High,backend crud,,CRUD,3
+Dodawanie i usuwanie zdjęć w kolekcji,Story,"Jako użytkownik chcę dodawać zdjęcia do kolekcji i je z niej usuwać.
+
+Kryteria akceptacji:
+- POST /api/collections/{id}/items z {image_id} → 201 CollectionDetail.
+- Ponowne dodanie tego samego zdjęcia nie jest błędem (idempotentne).
+- DELETE /api/collections/{id}/items/{image_id} → 204.
+- Nieistniejąca kolekcja lub zdjęcie → 404.",Medium,backend crud,,CRUD,2
+Strumień wyników NDJSON GET /api/search/stream,Story,"Jako użytkownik chcę widzieć wyniki od razu, kafelek po kafelku (R4a).
+
+Kryteria akceptacji:
+- Content-Type application/x-ndjson; nagłówki Cache-Control: no-cache i X-Accel-Buffering: no.
+- Kolejność linii: meta → item (z index) × N → done (count); flush po każdej linii.
+- Ta sama logika cache-first co /api/search (to samo pole source w meta).
+- Błąd w trakcie → linia {""type"":""error"",""detail"":...} i zakończenie strumienia.",Highest,backend streaming,,Streaming & lazy loading,5
+Strumieniowe proxy bajtów zdjęć z cache dyskowym,Story,"Jako użytkownik chcę, aby zdjęcia ładowały się strumieniowo i szybciej przy kolejnych wizytach (R4b).
+
+Kryteria akceptacji:
+- GET /api/images/{id}/file?variant=thumb|full; full używa image_url z fallbackiem na thumb_url.
+- Plik w MEDIA_CACHE_DIR → StreamingResponse z dysku w chunkach 64 KiB.
+- Brak w cache → httpx stream do źródła, chunki do klienta i do pliku tymczasowego, potem atomowe przeniesienie.
+- Przerwane pobranie nie zostawia uszkodzonego pliku w cache.
+- Proxy tylko dla allowlisty (*.nasa.gov, img.youtube.com, i.ytimg.com, i.vimeocdn.com) i http/https; inne hosty → 307 z Location.
+- Poprawny Content-Type, Cache-Control: public, max-age=86400; brak URL → 404.",Highest,backend streaming,,Streaming & lazy loading,8
+Czytnik strumienia NDJSON we frontendzie,Story,"Jako użytkownik chcę widzieć kafelki pojawiające się jeden po drugim.
+
+Kryteria akceptacji:
+- fetch + ReadableStream reader, parsowanie linia po linii z buforem na niepełne linie.
+- Każda linia item od razu dodaje kafelek do siatki.
+- Zmiana zapytania przerywa poprzedni strumień (AbortController).
+- Linia error i błąd sieci pokazują komunikat po polsku.",High,frontend streaming,,Streaming & lazy loading,5
+Komponent LazyImage z kolejką ładowania,Story,"Jako użytkownik chcę, aby obrazki ładowały się pojedynczo i dopiero, gdy są potrzebne (R4c, R5).
+
+Kryteria akceptacji:
+- IntersectionObserver z rootMargin ok. 200px: obrazek startuje dopiero blisko viewportu.
+- Globalna kolejka z limitem 4 równoległych pobrań.
+- Skeleton jako placeholder, płynne pojawienie się (fade-in) po decode().
+- Błąd ładowania pokazuje stan błędu zamiast pustego miejsca.",High,frontend lazyloading,,Streaming & lazy loading,5
+Infinite scroll i leniwe komponenty,Story,"Jako użytkownik chcę przewijać wyniki bez klikania w paginację.
+
+Kryteria akceptacji:
+- Sentinel na końcu siatki (IntersectionObserver) ładuje kolejną stronę wyników.
+- Modal szczegółów, formularze i panel APOD ładowane przez next/dynamic lub React.lazy + Suspense.
+- Brak kolejnych stron (has_more = false) zatrzymuje doładowywanie.",Medium,frontend lazyloading,,Streaming & lazy loading,3
+Inicjalizacja Next.js i TanStack Query,Task,"Projekt frontend/ z create-next-app (App Router, TypeScript, Tailwind, ESLint, src/).
+
+Kryteria akceptacji:
+- QueryClientProvider w layoucie aplikacji.
+- frontend/.env.example z NEXT_PUBLIC_API_URL=http://localhost:8000.
+- `npm run dev` uruchamia aplikację na http://localhost:3000, `npm run build` przechodzi bez błędów.",Highest,frontend,,Frontend SPA,2
+Powłoka SPA i nawigacja bez przeładowań,Story,"Jako użytkownik chcę płynnie przechodzić między widokami (R6).
+
+Kryteria akceptacji:
+- Wspólny layout z nawigacją (next/link); przejścia nie przeładowują strony.
+- Wszystkie teksty interfejsu po polsku.
+- Stan braku połączenia z backendem jest czytelnie komunikowany.",High,frontend spa,,Frontend SPA,2
+Strona główna: APOD i wyszukiwarka,Story,"Jako użytkownik chcę na stronie głównej zobaczyć zdjęcie dnia i wyszukać zdjęcia NASA.
+
+Kryteria akceptacji:
+- Hero z APOD ładowany leniwie.
+- Fraza w URL (?q=) aktualizowana przez router.replace; odświeżenie strony odtwarza wyszukiwanie.
+- Znacznik źródła wyników (NASA / baza danych / tryb awaryjny).
+- Stany: ładowanie, brak wyników, błąd (komunikat z detail).",Highest,frontend,,Frontend SPA,5
+Widok szczegółów zdjęcia /image/[id],Story,"Jako użytkownik chcę obejrzeć zdjęcie w dużej rozdzielczości i nim zarządzać.
+
+Kryteria akceptacji:
+- Duże zdjęcie przez full_src.
+- Edycja pól przez PATCH z walidacją formularza.
+- Usuwanie z potwierdzeniem w UI (bez window.confirm), po usunięciu powrót do listy.
+- Dodawanie zdjęcia do wybranej kolekcji.",High,frontend crud,,Frontend SPA,5
+Biblioteka /library,Story,"Jako użytkownik chcę przeglądać wszystkie zdjęcia zapisane w bazie.
+
+Kryteria akceptacji:
+- Lista z /api/images z filtrem źródła (nasa_images / apod / user) i tekstu.
+- Przycisk „Dodaj zdjęcie” otwiera formularz (POST /api/images).
+- Po dodaniu lista odświeża się bez przeładowania (invalidacja zapytań).",High,frontend crud,,Frontend SPA,3
+Kolekcje /collections i /collections/[id],Story,"Jako użytkownik chcę zarządzać kolekcjami w przeglądarce.
+
+Kryteria akceptacji:
+- Tworzenie, zmiana nazwy/opisu i usuwanie kolekcji.
+- Widok kolekcji z jej zdjęciami i możliwością usunięcia zdjęcia z kolekcji.
+- Okładka kolekcji z cover_src, licznik image_count.",High,frontend crud,,Frontend SPA,5
+README z instrukcją uruchomienia,Task,"README.md po polsku: opis projektu, mapowanie wymagań, uruchomienie na Windows i Linux/macOS, zmienne środowiskowe, testy, struktura repo.
+
+Kryteria akceptacji:
+- Nowa osoba uruchamia backend i frontend wyłącznie na podstawie README.
+- Opisano klucz NASA (DEMO_KEY i jego limity, darmowy klucz z api.nasa.gov).",High,docs,,Dokumentacja/Diagramy,2
+Diagram architektury (draw.io),Task,"docs/architecture.drawio: przeglądarka → Next.js SPA → FastAPI → SQLite / media_cache → NASA.
+
+Kryteria akceptacji:
+- Plik otwiera się w diagrams.net / draw.io bez błędów.
+- Strzałki opisane protokołem lub endpointem; kształty się nie nakładają.",Medium,docs diagram,,Dokumentacja/Diagramy,2
+Diagram ERD (draw.io),Task,"docs/erd.drawio z tabelami images, search_queries, search_results, collections, collection_items.
+
+Kryteria akceptacji:
+- Widoczne kolumny, PK, FK i liczności relacji.
+- Zgodność z SPEC §4.",Medium,docs diagram,,Dokumentacja/Diagramy,1
+Proces wyszukiwania w BPMN 2.0,Task,"docs/search-flow.bpmn: przepływ cache-first z torami Użytkownik / System ScienceNet i uczestnikiem NASA.
+
+Kryteria akceptacji:
+- Import w Bizagi Modeler oraz bpmn.io pokazuje kompletny diagram (sekcja BPMNDI).
+- Ścieżki: trafienie w bazie (z dociąganiem stron), NASA, fallback LIKE lub 502, strumieniowanie.",Medium,docs bpmn,,Dokumentacja/Diagramy,2
+Backlog CSV do importu (Jira / Asana),Task,"docs/backlog.csv z epikami i historyjkami.
+
+Kryteria akceptacji:
+- Plik importuje się w Jira (External System Import → CSV) z mapowaniem Epic Name / Epic Link.
+- Ten sam plik da się zaimportować w Asanie (import CSV).",Low,docs,,Dokumentacja/Diagramy,1
+Testy cache-first z zamockowaną NASA,Story,"Jako zespół chcę mieć pewność, że logika cache-first działa bez dostępu do sieci.
+
+Kryteria akceptacji:
+- NASA mockowana (httpx MockTransport lub respx); testy nie wykonują prawdziwych żądań.
+- Pierwsze zapytanie wywołuje NASA dokładnie raz, drugie ani razu.
+- Pokryte: normalizacja, dociąganie kolejnej strony, refresh=true, fallback LIKE, 502, 422.
+- Testy działają na tymczasowej bazie SQLite.",Highest,tests backend,,Testy,5
+Testy CRUD zdjęć i kolekcji,Story,"Testy API dla /api/images i /api/collections.
+
+Kryteria akceptacji:
+- Pokryte: POST/GET/PUT/PATCH/DELETE, 404, 422, is_modified, kaskady, idempotentne dodawanie do kolekcji.",High,tests backend,,Testy,3
+Testy strumieni: NDJSON i proxy plików,Story,"Testy dla /api/search/stream i /api/images/{id}/file.
+
+Kryteria akceptacji:
+- Kolejność i format linii meta/item/done oraz linia error.
+- Nagłówki strumienia i Content-Type pliku.
+- Drugi odczyt pliku idzie z cache dyskowego; host spoza allowlisty → 307.",High,tests backend streaming,,Testy,3
+Testy APOD,Story,"Testy dla /api/apod z mockiem NASA APOD.
+
+Kryteria akceptacji:
+- Cache-first po dacie, obsługa wideo (thumbnail_url), cofnięcie o dzień przy 404 dla dzisiejszej daty.",Medium,tests backend apod,,Testy,2
+"Weryfikacja frontendu: lint, build, smoke",Task,"Automatyczna i ręczna weryfikacja aplikacji Next.js.
+
+Kryteria akceptacji:
+- `npm run lint` i `npm run build` przechodzą bez błędów.
+- Smoke: wyszukiwanie ze strumieniem, edycja i usuwanie zdjęcia, kolekcje, brak połączenia z backendem.",Medium,tests frontend,,Testy,2
