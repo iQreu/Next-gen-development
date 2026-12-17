@@ -13,6 +13,7 @@ import { deleteImage, type Image } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, isHttpUrl, plainText } from "@/lib/format";
 import { forgetDeletedImage, refreshImageLists } from "@/lib/image-cache";
+import { returnToSlide } from "@/lib/navigation";
 import { centerLabel, excerpt, filmPage, linkify, nasaPage, siteName, titleSize } from "./caption";
 import styles from "./projection.module.css";
 
@@ -28,7 +29,8 @@ interface PhotoPanelProps {
   error: unknown;
   onRetry: () => void;
   retrying: boolean;
-  next: number | null;
+  /** The photo beside this one, for a place in the list once this one is deleted. */
+  beside: number | null;
   returnHref: string;
   onDeleted: (image: Image) => void;
 }
@@ -229,7 +231,7 @@ function External({ href, hint, children }: { href: string; hint?: string; child
 
 type Task = "edit" | "collection" | "delete" | null;
 
-function Actions({ image, outdated, next, returnHref, onDeleted }: PhotoPanelProps) {
+function Actions({ image, outdated, beside, returnHref, onDeleted }: PhotoPanelProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [task, setTask] = useState<Task>(null);
@@ -251,7 +253,8 @@ function Actions({ image, outdated, next, returnHref, onDeleted }: PhotoPanelPro
       onDeleted(image);
       // Leave first: the projection must not refetch the photo that is gone.
       // Replace: Back must not lead to it either.
-      router.replace(next !== null ? `/image/${next}` : returnHref, { scroll: false });
+      if (beside !== null) returnToSlide(beside, returnHref);
+      router.replace(returnHref, { scroll: false });
       forgetDeletedImage(queryClient, image.id);
       refreshImageLists(queryClient);
     },

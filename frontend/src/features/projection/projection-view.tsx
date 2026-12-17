@@ -134,7 +134,7 @@ interface SlideProps {
 function Slide({ id, prev, next, returnHref }: SlideProps) {
   const queryClient = useQueryClient();
   const deleted = useImageOverrides().deleted.has(id);
-  // The photo being deleted stays on the screen until the next one takes over.
+  // The photo being deleted stays on the screen until the list takes over.
   const [leaving, setLeaving] = useState<Image | null>(null);
   useLayoutEffect(() => () => setLeaving(null), []);
 
@@ -239,7 +239,7 @@ function Projection({ image, prev, next, ...panel }: ProjectionProps) {
       aria-labelledby={titleId}
     >
       <ProjectedPhoto image={image} files={files} />
-      <PhotoPanel image={image} titleId={titleId} size={files.size} next={next} {...panel} />
+      <PhotoPanel image={image} titleId={titleId} size={files.size} beside={next ?? prev} {...panel} />
     </article>
   );
 }
