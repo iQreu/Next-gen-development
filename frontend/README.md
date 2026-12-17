@@ -92,8 +92,8 @@ Widok importuje z `components` i `lib`. Między widokami wspólne jest tylko okn
 - **Powrót do miejsca**: ukryte widoki zostają zamontowane (Cache Components), więc stół, filtry
   i przewinięcie są takie, jak zostały. `src/lib/navigation.ts` pamięta, który slajd był otwarty,
   wraca do ostatnio oglądanego i pilnuje, żeby oglądanie zdjęć nie zapychało historii przeglądarki.
-- **Podział kodu**: `next/dynamic` dla listy, lupy, pokazu, formularzy edycji i dodawania
-  oraz okna „Dodaj do kolekcji”.
+- **Podział kodu**: `next/dynamic` dla listy, lupy, pokazu, formularzy, okna „Dodaj do kolekcji”
+  oraz zdjęć na ekranie startowym (ze zdjęciem dnia).
 - **Stany**: ładowanie (nienaświetlone slajdy), pusto, błąd z komunikatem `detail` z backendu oraz
   brak połączenia z backendem (komunikat w widoku i pasek pod nagłówkiem).
 

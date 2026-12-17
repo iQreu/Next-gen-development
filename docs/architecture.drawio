@@ -23,7 +23,7 @@
         <mxCell id="fe_pages" value="Strony (komponenty klienckie, UI po polsku)&#10;/  ·  /image/[id]  ·  /library&#10;/collections  ·  /collections/[id]" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
           <mxGeometry x="20" y="175" width="400" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="fe_lazy" value="Leniwe komponenty: next/dynamic, React.lazy&#10;+ Suspense (hero APOD, modal, formularze)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
+        <mxCell id="fe_lazy" value="Leniwe komponenty: next/dynamic, React.lazy&#10;+ Suspense (panel APOD, formularze)" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">
           <mxGeometry x="20" y="290" width="400" height="80" as="geometry" />
         </mxCell>
         <mxCell id="fe_query" value="TanStack Query&#10;useQuery: APOD, biblioteka, kolekcje, szczegóły&#10;useMutation: POST / PUT / PATCH / DELETE&#10;+ invalidacja cache zapytań&#10;klient API: NEXT_PUBLIC_API_URL" style="rounded=1;arcSize=8;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;spacing=4;" vertex="1" parent="fe">

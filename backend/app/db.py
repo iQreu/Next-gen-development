@@ -57,6 +57,10 @@ def _json_serializer(value: object) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _unicode_lower(value: object) -> str | None:
+    return None if value is None else str(value).lower()
+
+
 def create_engine(database_url: str) -> AsyncEngine:
     """Create the engine and, for SQLite, turn on foreign keys for each new connection."""
     engine = create_async_engine(database_url, json_serializer=_json_serializer)
@@ -64,7 +68,10 @@ def create_engine(database_url: str) -> AsyncEngine:
     if engine.dialect.name == "sqlite":
 
         @event.listens_for(engine.sync_engine, "connect")
-        def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+        def _configure_sqlite_connection(dbapi_connection, _connection_record) -> None:
+            # `ilike()` compiles to lower(x) LIKE lower(y), and SQLite's own lower() only knows
+            # ASCII: without this "żółw" does not match "Żółw".
+            dbapi_connection.create_function("lower", 1, _unicode_lower, deterministic=True)
             # Needed for ON DELETE CASCADE on association tables.
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")

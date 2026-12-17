@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -13,8 +14,9 @@ import { useNearViewport } from "@/lib/viewport";
 import { setName } from "./collection-name";
 import styles from "./collections.module.css";
 import { announceDeleted, forgetDeletedOnLeave, useDeletedName } from "./farewell";
-import { NewCollection } from "./new-collection";
 import { SlideFan } from "./slide-fan";
+
+const NewCollection = dynamic(() => import("./new-collection"), { ssr: false });
 
 export function CollectionsView() {
   const [creating, setCreating] = useState(false);

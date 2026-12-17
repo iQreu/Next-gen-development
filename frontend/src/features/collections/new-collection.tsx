@@ -15,8 +15,8 @@ export interface NewCollectionProps {
   autoFocus?: boolean;
 }
 
-/** A row of the list that is still empty: an empty mount and the name written straight in. */
-export function NewCollection({ onCancel, onCreated, autoFocus = false }: NewCollectionProps) {
+/** A row of the list that is still empty: an empty mount and the name written straight in. Load it lazily. */
+export default function NewCollection({ onCancel, onCreated, autoFocus = false }: NewCollectionProps) {
   const queryClient = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<CollectionValues>({ name: "", description: "" });
