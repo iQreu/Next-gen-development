@@ -11,7 +11,7 @@ Ten dokument jest kontraktem między backendem a frontendem. Zmiana kontraktu wy
 | R2 | Kolejne wyszukiwania zaczynają się od bazy; do NASA tylko gdy w bazie brak | Cache-first: znormalizowane zapytanie jest kluczem w tabeli `search_queries`. Trafienie = odpowiedź z bazy (`source: "database"`). Brak = NASA, zapis do bazy, odpowiedź (`source: "nasa"`). To samo dla APOD (klucz = data) |
 | R3 | Pełny CRUD | `images` (Create/Read/Update/Delete, PUT i PATCH) oraz `collections` (CRUD + dodawanie/usuwanie zdjęć) |
 | R4 | Zdjęcia ładują się strumieniowo, pojedynczo, asynchronicznie | (a) `GET /api/search/stream` zwraca wyniki jako NDJSON, element po elemencie; frontend renderuje każdy kafelek, gdy tylko przyjdzie. (b) Bajty zdjęć idą przez `GET /api/images/{id}/file` jako `StreamingResponse` (chunki, httpx stream). (c) Frontend ładuje obrazki przez kolejkę z limitem równoległości (domyślnie 4), każdy osobno, z płynnym pojawieniem się |
-| R5 | Lazy loading | IntersectionObserver dla obrazków (ładowanie dopiero w pobliżu viewportu), infinite scroll (sentinel), `next/dynamic` / `React.lazy` + `Suspense` dla cięższych komponentów (modal szczegółów, formularze, panel APOD) |
+| R5 | Lazy loading | IntersectionObserver dla obrazków (ładowanie dopiero w pobliżu viewportu), infinite scroll (sentinel), `next/dynamic` / `React.lazy` + `Suspense` dla formularzy i panelu APOD na ekranie startowym. Szczegóły zdjęcia mają własną trasę, więc ich kod też nie obciąża ekranu startowego |
 | R6 | SPA | Jeden layout-powłoka po stronie klienta, nawigacja `next/link` / `router.push` bez przeładowań, stan wyszukiwania w URL (`?q=`): pierwsze wyszukiwanie przez `router.push`, kolejne przez `router.replace`, dane pobierane z API w przeglądarce (TanStack Query) |
 | R7 | FastAPI + Next | `backend/` i `frontend/` w jednym repo |
 
@@ -122,7 +122,7 @@ Wszystkie błędy: `{"detail": "<komunikat>"}` (standard FastAPI). Daty w ISO 86
 | GET | `/api/search?q=&page=1&page_size=24&refresh=false` | `SearchResponse`, `page_size` 1..100 |
 | GET | `/api/search/stream?q=&page=1&page_size=24` | NDJSON (`application/x-ndjson`), patrz niżej |
 | GET | `/api/apod?date=YYYY-MM-DD` | `Image` (domyślnie dziś, cache-first) |
-| GET | `/api/images?page=1&page_size=24&source=&q=` | `Page<Image>`, lista z bazy (`q` = LIKE po title/description), sortowanie `updated_at desc` |
+| GET | `/api/images?page=1&page_size=24&source=&q=` | `Page<Image>`, lista z bazy (`q` = LIKE po title/description, bez względu na wielkość liter, także polskich), sortowanie `updated_at desc` |
 | GET | `/api/images/{id}` | `Image` (leniwie rozwiązuje duży URL dla NASA) |
 | POST | `/api/images` | tworzy wpis `source: "user"`; body: `title` (wym.), `image_url` (wym., http/https), `thumb_url`, `description`, `keywords`, `center`, `photographer`, `date_created`. 201 + `Image` |
 | PUT | `/api/images/{id}` | pełna aktualizacja pól edytowalnych (`title`, `description`, `keywords`, `center`, `photographer`, `date_created`, a dla `user` także `image_url`, `thumb_url`); ustawia `is_modified` dla wpisów NASA |
@@ -167,7 +167,7 @@ Błąd w trakcie: `{"type":"error","detail":"..."}` i koniec strumienia. Nagłó
 - Wszystkie widoki to komponenty klienckie w powłoce SPA; nawigacja bez przeładowań.
 - Trasy:
   - `/`: ekran startowy z wyszukiwarką i zdjęciem dnia (APOD, dodatek: jego brak niczego nie psuje), a po podaniu frazy stół z wynikami ze strumienia (`/api/search/stream`). Źródło wyników (NASA / baza danych) opisane słowami. Kolejne strony wczytują się przy końcu wyników, a w układach innych niż trafność i w widoku całego stołu przyciskiem. Te same wyniki są dostępne jako lista.
-  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`), dodawanie do kolekcji, poprzednie i następne zdjęcie.
+  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`; potem powrót do listy, z której otwarto zdjęcie), dodawanie do kolekcji, poprzednie i następne zdjęcie.
   - `/library`: wszystko, co jest w bazie (`/api/images`), filtr po źródle i tekście, przycisk „Dodaj zdjęcie” (POST), zaznaczanie wielu zdjęć, dodawanie ich do kolekcji i usuwanie.
   - `/collections` i `/collections/[id]`: CRUD kolekcji, usuwanie zdjęć z kolekcji, pokaz slajdów.
 - Adres: fraza jest w `?q=`, filtry biblioteki w `?q=&source=`. Pierwsze wyszukiwanie z ekranu startowego idzie przez `router.push`, żeby „Wstecz” wracało na ekran startowy. Każda następna zmiana frazy to `router.replace`.
