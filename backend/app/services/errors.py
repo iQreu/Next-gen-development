@@ -33,3 +33,9 @@ class UpstreamNotFoundError(UpstreamError):
     """The upstream explicitly answered that the resource does not exist (HTTP 400/404)."""
 
     status_code = 404
+
+
+class TranslationUnavailableError(ServiceError):
+    """The local translation model is not installed or cannot be loaded."""
+
+    status_code = 503

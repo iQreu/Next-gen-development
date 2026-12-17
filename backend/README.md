@@ -16,6 +16,7 @@ Windows (PowerShell lub Git Bash):
 cd backend
 python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt
+.venv/Scripts/python -m app.download_model   # raz: model tłumaczenia EN-PL, opcjonalnie
 cp .env.example .env            # opcjonalnie, domyślne wartości działają bez pliku .env
 .venv/Scripts/uvicorn app.main:app --reload --port 8000
 ```
@@ -45,6 +46,7 @@ oznacza błąd testu. Każdy test dostaje własną tymczasową bazę SQLite i w�
 | `NASA_APOD_URL` | `https://api.nasa.gov/planetary/apod` | APOD |
 | `CORS_ORIGINS` | `http://localhost:3000` | dozwolone originy, rozdzielone przecinkami |
 | `MEDIA_CACHE_DIR` | `./media_cache` | dyskowy cache bajtów zdjęć |
+| `TRANSLATION_MODEL_DIR` | `./models/opus-mt-en-pl` | model tłumaczenia opisów |
 | `HTTP_TIMEOUT_SECONDS` | `20` | timeout zapytań do NASA |
 
 ## Struktura
@@ -54,8 +56,9 @@ app/
   main.py            create_app(): lifespan (engine, create_all, wspólny httpx.AsyncClient), CORS, routery
   config.py          Settings (pydantic-settings)
   db.py              silnik async, sesje, typ UTCDateTime, PRAGMA foreign_keys=ON dla SQLite
-  models.py          images, search_queries, search_results, collections, collection_items
+  models.py          images, image_translations, search_queries, search_results, collections, collection_items
   schemas.py         schematy Pydantic v2 (Image, Page, SearchResponse, Collection...)
+  download_model.py  instalacja modelu tłumaczenia (python -m app.download_model)
   deps.py            zależności FastAPI (sesja, klienci NASA, media)
   services/
     nasa_images.py   klient NASA Image Library (search, asset manifest), mapowanie wyników
@@ -64,6 +67,8 @@ app/
     images.py        CRUD zdjęć, leniwe ustalanie dużego URL
     collections.py   CRUD kolekcji i ich elementów
     media.py         strumieniowe proxy bajtów zdjęć + cache dyskowy
+    translation.py   tłumaczenie opisów EN-PL: lokalny model i zapis w bazie
+    translation_text.py  podział opisu na zdania, ochrona adresów i haseł
     urls.py          kodowanie URL-i NASA, allowlista SSRF
   routers/           health, search, apod, images, collections
 tests/               pytest (NASA w pełni zamockowana)

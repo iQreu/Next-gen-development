@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     # Where the media proxy keeps downloaded image files.
     media_cache_dir: str = "./media_cache"
+    # Translation model installed by `python -m app.download_model`.
+    translation_model_dir: str = "./models/opus-mt-en-pl"
     # Timeout of every outgoing request (NASA APIs and image files).
     http_timeout_seconds: float = 20.0
 

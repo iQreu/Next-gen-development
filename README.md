@@ -75,6 +75,7 @@ Backend nasłuchuje na `http://localhost:8000`, frontend na `http://localhost:30
 cd backend
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m app.download_model      # raz: model tłumaczenia EN-PL (ok. 290 MB)
 copy .env.example .env      # opcjonalnie: własny NASA_API_KEY i inne ustawienia
 .venv\Scripts\uvicorn app.main:app --reload --port 8000
 ```
@@ -88,6 +89,7 @@ Windows PowerShell 5.1 nie obsługuje `&&`, więc wpisuj komendy w osobnych lini
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m app.download_model       # raz: model tłumaczenia EN-PL (ok. 290 MB)
 cp .env.example .env        # opcjonalnie
 .venv/bin/uvicorn app.main:app --reload --port 8000
 ```
@@ -132,6 +134,7 @@ Zmienne `NEXT_PUBLIC_*` są wstrzykiwane podczas budowania, więc po zmianie `.e
 | `NASA_APOD_URL` | `https://api.nasa.gov/planetary/apod` | Astronomy Picture of the Day |
 | `CORS_ORIGINS` | `http://localhost:3000` | Dozwolone originy frontendu |
 | `MEDIA_CACHE_DIR` | `./media_cache` | Dyskowy cache pobranych bajtów zdjęć |
+| `TRANSLATION_MODEL_DIR` | `./models/opus-mt-en-pl` | Katalog modelu tłumaczenia |
 | `HTTP_TIMEOUT_SECONDS` | `20` | Timeout żądań do NASA |
 
 ### Frontend (`frontend/.env.local`, wzór w `frontend/.env.example`)
@@ -139,6 +142,14 @@ Zmienne `NEXT_PUBLIC_*` są wstrzykiwane podczas budowania, więc po zmianie `.e
 | Zmienna | Domyślnie | Opis |
 |---------|-----------|------|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Adres backendu. Frontend dokleja go do ścieżek `thumb_src` / `full_src` |
+
+## Tłumaczenie opisów na polski
+
+Opisy z NASA i APOD są tłumaczone lokalnie, na procesorze, bez klucza i bez wysyłania tekstu na zewnątrz. Dzieje się to przy pierwszym otwarciu zdjęcia (zwykle 1–4 s), a wynik zostaje w bazie. W widoku zdjęcia można przełączyć się na oryginał. Tytuły zostają po angielsku. To tłumaczenie maszynowe: nazwy własne i terminy bywają przełożone źle, a czasem wypada fragment zdania.
+
+Model instaluje `python -m app.download_model` (uruchom w `backend/`): pobiera ok. 290 MB, sprawdza sumę SHA-256 i zapisuje ok. 85 MB w `backend/models/`. Bez modelu aplikacja działa, tylko opisy zostają po angielsku.
+
+Model: [OPUS-MT eng-pol](https://github.com/Helsinki-NLP/Tatoeba-Challenge) (`opus+bt-2021-04-14`), Language Technology Research Group, Uniwersytet Helsiński, licencja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), przekonwertowany do formatu CTranslate2.
 
 ## Klucz NASA API
 
@@ -194,6 +205,7 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 | GET | `/api/apod?date=YYYY-MM-DD` | Zdjęcie dnia (domyślnie dziś, cache-first) |
 | GET / POST | `/api/images` | Lista z bazy (`source`, `q`) / dodanie własnego zdjęcia |
 | GET / PUT / PATCH / DELETE | `/api/images/{id}` | Szczegóły / edycja / usunięcie |
+| GET | `/api/images/{id}/translation` | Opis zdjęcia po polsku (tłumaczenie maszynowe) |
 | GET | `/api/images/{id}/file?variant=thumb\|full` | Strumień bajtów zdjęcia |
 | GET / POST | `/api/collections` | Lista / utworzenie kolekcji |
 | GET / PUT / DELETE | `/api/collections/{id}` | Szczegóły / edycja / usunięcie kolekcji |
@@ -212,8 +224,9 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 │   │   ├── config.py        ustawienia ze zmiennych środowiskowych
 │   │   ├── models.py        modele SQLAlchemy
 │   │   ├── schemas.py       schematy Pydantic (kontrakt JSON)
+│   │   ├── download_model.py  instalacja modelu tłumaczenia
 │   │   ├── routers/         endpointy /api/...
-│   │   └── services/        logika: wyszukiwanie cache-first, APOD, proxy mediów, klient NASA
+│   │   └── services/        logika: wyszukiwanie cache-first, APOD, proxy mediów, klient NASA, tłumaczenie
 │   ├── tests/               pytest (NASA mockowana)
 │   ├── requirements.txt
 │   └── .env.example
@@ -236,7 +249,7 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 | [docs/SPEC.md](docs/SPEC.md) | Kontrakt API, model danych, reguły cache-first | Dowolny podgląd Markdown |
 | [docs/DESIGN.md](docs/DESIGN.md) | Wygląd i zachowanie interfejsu: pomysł, kolory, typografia, widoki, dostępność | Dowolny podgląd Markdown |
 | [docs/architecture.drawio](docs/architecture.drawio) | Architektura: przeglądarka → Next.js SPA → FastAPI → SQLite / media_cache → NASA, strzałki opisane endpointami | **draw.io / diagrams.net**: app.diagrams.net → *File → Open from → Device*, draw.io Desktop albo rozszerzenie VS Code „Draw.io Integration” |
-| [docs/erd.drawio](docs/erd.drawio) | ERD: `images`, `search_queries`, `search_results`, `collections`, `collection_items` z kolumnami, PK/FK i licznościami | **draw.io / diagrams.net** (jak wyżej) |
+| [docs/erd.drawio](docs/erd.drawio) | ERD: `images`, `image_translations`, `search_queries`, `search_results`, `collections`, `collection_items` z kolumnami, PK/FK i licznościami | **draw.io / diagrams.net** (jak wyżej) |
 | [docs/search-flow.bpmn](docs/search-flow.bpmn) | BPMN 2.0: wyszukiwanie cache-first (tory Użytkownik / System ScienceNet, uczestnik NASA, fallback, strumieniowanie) | **Bizagi Modeler** (*Plik → Importuj → BPMN*), **bpmn.io** (demo.bpmn.io, przeciągnij plik), Camunda Modeler |
 | [docs/backlog.csv](docs/backlog.csv) | Backlog: 7 epików i historyjki/zadania z kryteriami akceptacji | **Jira** (import CSV), **Asana** (import CSV) |
 
@@ -251,6 +264,7 @@ Wszystkie ścieżki mają prefiks `/api`. Błędy mają postać `{"detail": "...
 ## Rozwiązywanie problemów
 
 - **Błąd CORS w konsoli przeglądarki:** frontend musi działać pod originem z `CORS_ORIGINS` (domyślnie `http://localhost:3000`), a `NEXT_PUBLIC_API_URL` musi wskazywać działający backend.
+- **Opisy zostają po angielsku:** zainstaluj model: `python -m app.download_model` w katalogu `backend` (z aktywnym `.venv`). Restart backendu nie jest potrzebny.
 - **APOD zwraca błąd 429 / limit:** wyczerpany limit `DEMO_KEY`. Ustaw własny `NASA_API_KEY`.
 - **„Brak połączenia z backendem” w UI:** sprawdź, czy uvicorn działa na porcie 8000 (`/api/health`).
 - **Wyniki zawsze z NASA, nigdy z bazy:** upewnij się, że `DATABASE_URL` wskazuje stały plik i nie usuwasz `sciencenet.db` między uruchomieniami.

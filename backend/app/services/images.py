@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import utcnow
-from app.models import CollectionItem, Image, ImageSource, SearchResult
+from app.models import CollectionItem, Image, ImageSource, ImageTranslation, SearchResult
 from app.schemas import ImageCreate, ImagePatch, ImagePut
 from app.services.common import LIKE_ESCAPE, like_pattern, page_offset
 from app.services.errors import InvalidInputError, NotFoundError, UpstreamError, UpstreamNotFoundError
@@ -135,11 +135,12 @@ async def update_image(session: AsyncSession, image_id: int, data: ImagePatch) -
 
 
 async def delete_image(session: AsyncSession, image_id: int) -> None:
-    """Delete an image together with its links to searches and collections."""
+    """Delete an image together with its translation and links to searches and collections."""
     await get_image_or_404(session, image_id)
     # Explicit association cleanup (also enforced by ON DELETE CASCADE).
     await session.execute(delete(SearchResult).where(SearchResult.image_id == image_id))
     await session.execute(delete(CollectionItem).where(CollectionItem.image_id == image_id))
+    await session.execute(delete(ImageTranslation).where(ImageTranslation.image_id == image_id))
     await session.execute(delete(Image).where(Image.id == image_id))
     await session.commit()
 

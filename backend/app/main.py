@@ -20,6 +20,7 @@ from app.services.apod import ApodService
 from app.services.errors import ServiceError
 from app.services.media import MediaService
 from app.services.nasa_images import NasaImagesClient
+from app.services.translation import LocalModel, TranslationService
 
 logger = logging.getLogger("app")
 
@@ -52,6 +53,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.nasa = NasaImagesClient(http, settings.nasa_images_base_url)
             app.state.apod = ApodService(http, settings.nasa_apod_url, settings.nasa_api_key)
             app.state.media = media
+            app.state.translation = TranslationService(
+                app.state.sessionmaker, LocalModel(settings.translation_model_dir)
+            )
             try:
                 yield
             finally:

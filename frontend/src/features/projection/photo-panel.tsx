@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { PencilSwatch } from "@/components/ui/pencil-mark";
-import { deleteImage, type Image } from "@/lib/api";
+import { deleteImage, getImageTranslation, queryKeys, type Image } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, isHttpUrl, plainText } from "@/lib/format";
 import { forgetDeletedImage, refreshImageLists } from "@/lib/image-cache";
-import { centerLabel, excerpt, filmPage, linkify, nasaPage, siteName, titleSize } from "./caption";
+import { centerLabel, descriptionView, excerpt, filmPage, linkify, nasaPage, siteName, titleSize } from "./caption";
 import styles from "./projection.module.css";
 
 const ImageEditSheet = dynamic(() => import("./image-edit-sheet"));
@@ -62,7 +62,7 @@ export function PhotoPanel(props: PhotoPanelProps) {
         <Actions {...props} />
       </header>
       <div className={styles.body}>
-        <Description text={plainText(image.description)} title={image.title} lang={lang} />
+        <Description image={image} lang={lang} offline={error !== null} />
         <Keywords keywords={image.keywords.filter((keyword) => !sameText(keyword, image.title))} lang={lang} />
         <Provenance image={image} size={size} isFilm={film !== null} />
       </div>
@@ -114,14 +114,51 @@ function Caption({ image }: { image: Image }) {
   );
 }
 
-function Description({ text, title, lang }: { text: string; title: string; lang?: string }) {
+/** English descriptions appear at once and turn Polish when the translation arrives. */
+function Description({ image, lang, offline }: { image: Image; lang?: string; offline: boolean }) {
   const [open, setOpen] = useState(false);
+  const [wantsOriginal, setWantsOriginal] = useState(false);
+  const original = plainText(image.description);
+  const repeatsTitle = sameText(original, image.title);
+  const translation = useQuery({
+    queryKey: queryKeys.translation(image),
+    queryFn: ({ signal }) => getImageTranslation(image.id, signal),
+    enabled: lang === "en" && original !== "" && !repeatsTitle && !offline,
+    staleTime: Infinity,
+  });
+  const view = descriptionView({
+    original,
+    lang,
+    translation: translation.data?.description ?? null,
+    wantsOriginal,
+  });
+  const { text } = view;
   const short = excerpt(text);
-  if (!text) return <p className="text-fg-soft">To zdjęcie nie ma opisu.</p>;
-  if (sameText(text, title)) return <p className="text-fg-soft">Opis powtarza tylko tytuł zdjęcia.</p>;
+
+  if (!original) return <p className="text-fg-soft">To zdjęcie nie ma opisu.</p>;
+  if (repeatsTitle) return <p className="text-fg-soft">Opis powtarza tylko tytuł zdjęcia.</p>;
   return (
     <div>
-      <p lang={lang} className={styles.description}>
+      <div className={styles.translation}>
+        <p role="status">
+          {translation.isFetching
+            ? "Tłumaczenie opisu na polski…"
+            : translation.isError
+              ? `Opis jest po angielsku. ${errorMessage(translation.error)}`
+              : view.translated && (wantsOriginal ? "Oryginalny opis z NASA." : "Tłumaczenie maszynowe, może zawierać błędy.")}
+        </p>
+        {view.translated && (
+          <Button size="sm" onClick={() => setWantsOriginal(!wantsOriginal)}>
+            {wantsOriginal ? "Pokaż tłumaczenie" : "Pokaż oryginał"}
+          </Button>
+        )}
+        {translation.isError && !translation.isFetching && (
+          <Button size="sm" icon="refresh" onClick={() => void translation.refetch()}>
+            Przetłumacz ponownie
+          </Button>
+        )}
+      </div>
+      <p lang={view.lang} className={styles.description}>
         {linkify(short !== null && !open ? short : text).map((part, index) =>
           part.href ? (
             <a key={index} href={part.href} target="_blank" rel="noopener noreferrer" className="link">

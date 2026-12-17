@@ -27,6 +27,7 @@ def settings(tmp_path: Path) -> Settings:
         nasa_apod_url=NASA_APOD,
         cors_origins="http://localhost:3000",
         media_cache_dir=str(tmp_path / "media_cache"),
+        translation_model_dir=str(tmp_path / "translation_model"),
         http_timeout_seconds=5,
     )
 

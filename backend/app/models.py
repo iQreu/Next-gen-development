@@ -1,10 +1,11 @@
 """ORM models (SPEC section 4).
 
-images            all known images: from NASA search, APOD, and added by the user
-search_queries    searches already sent to NASA (the search cache key and its progress)
-search_results    which images belong to a search, and in what order
-collections       user collections
-collection_items  which images belong to a collection
+images              all known images: from NASA search, APOD, and added by the user
+search_queries      searches already sent to NASA (the search cache key and its progress)
+search_results      which images belong to a search, and in what order
+collections         user collections
+collection_items    which images belong to a collection
+image_translations  Polish machine translations of NASA descriptions
 """
 
 import enum
@@ -102,6 +103,20 @@ class Image(Base):
             # a new src (fresh request, LazyImage remount). `v` is ignored by the endpoint.
             src += f"&v={hashlib.sha256(upstream.encode('utf-8')).hexdigest()[:12]}"
         return src
+
+
+class ImageTranslation(Base):
+    """Machine translation of an image description, kept apart so the original stays intact."""
+
+    __tablename__ = "image_translations"
+
+    image_id: Mapped[int] = mapped_column(
+        ForeignKey("images.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Identifies the text (and model) it was made from; a mismatch means it is out of date.
+    source_hash: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class SearchQuery(Base):

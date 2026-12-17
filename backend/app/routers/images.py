@@ -1,23 +1,25 @@
 """Images CRUD + `GET /api/images/{id}/file` streaming proxy.
 
-GET    /api/images            paged list, optionally filtered by `source` and text `q`
-POST   /api/images            add a user image
-GET    /api/images/{id}       details (looks up the large NASA URL on first use)
-PUT    /api/images/{id}       replace all editable fields
-PATCH  /api/images/{id}       change only the fields sent
-DELETE /api/images/{id}       delete
-GET    /api/images/{id}/file  image bytes, `variant=thumb` or `variant=full`
+GET    /api/images                   paged list, optionally filtered by `source` and text `q`
+POST   /api/images                   add a user image
+GET    /api/images/{id}              details (looks up the large NASA URL on first use)
+PUT    /api/images/{id}              replace all editable fields
+PATCH  /api/images/{id}              change only the fields sent
+DELETE /api/images/{id}              delete
+GET    /api/images/{id}/translation  Polish description (translated on first use)
+GET    /api/images/{id}/file         image bytes, `variant=thumb` or `variant=full`
 
-The logic is in `app.services.images`, and in `app.services.media` for the file.
+The logic is in `app.services.images`, in `app.services.media` for the file, and in
+`app.services.translation` for the translation.
 """
 
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response, status
 
-from app.deps import MediaDep, NasaDep, SessionDep
+from app.deps import MediaDep, NasaDep, SessionDep, TranslationDep
 from app.models import ImageSource
-from app.schemas import ImageCreate, ImageOut, ImagePatch, ImagePut, Page
+from app.schemas import ImageCreate, ImageOut, ImagePatch, ImagePut, ImageTranslationOut, Page
 from app.services import images as image_service
 from app.services.errors import InvalidInputError
 
@@ -84,6 +86,11 @@ async def update_image(session: SessionDep, image_id: int, body: ImagePatch) -> 
 async def delete_image(session: SessionDep, image_id: int) -> Response:
     await image_service.delete_image(session, image_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{image_id}/translation", response_model=ImageTranslationOut)
+async def get_image_translation(translation: TranslationDep, image_id: int) -> ImageTranslationOut:
+    return ImageTranslationOut(description=await translation.translate_image(image_id))
 
 
 @router.get(

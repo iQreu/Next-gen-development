@@ -37,9 +37,11 @@ Frontend woła backend bezpośrednio pod `NEXT_PUBLIC_API_URL` (domyślnie `http
 | `NASA_APOD_URL` | `https://api.nasa.gov/planetary/apod` |
 | `CORS_ORIGINS` | `http://localhost:3000` |
 | `MEDIA_CACHE_DIR` | `./media_cache` (dyskowy cache pobranych bajtów zdjęć) |
+| `TRANSLATION_MODEL_DIR` | `./models/opus-mt-en-pl` (model tłumaczenia EN→PL) |
 | `HTTP_TIMEOUT_SECONDS` | `20` |
 
 Uruchomienie: `cd backend && python -m venv .venv && .venv/Scripts/pip install -r requirements.txt && .venv/Scripts/uvicorn app.main:app --reload --port 8000` (Windows; na Linux/macOS `.venv/bin/`).
+Model tłumaczenia instaluje się raz: `.venv/Scripts/python -m app.download_model`. Bez niego działa wszystko poza tłumaczeniem.
 Tabele tworzone przy starcie (`create_all` w lifespan). Testy: `.venv/Scripts/python -m pytest`.
 
 ## 4. Model danych
@@ -59,6 +61,8 @@ Tabele tworzone przy starcie (`create_all` w lifespan). Testy: `.venv/Scripts/py
 - `image_url` str, nullable (oryginalny URL dużego zdjęcia)
 - `is_modified` bool (true, gdy użytkownik edytował wpis pochodzący z NASA; odświeżenie z NASA nie nadpisuje takich pól)
 - `created_at`, `updated_at`
+
+**image_translations**: `image_id` (PK i FK do `images`, usuwane razem ze zdjęciem), `source_hash` (skrót oryginalnego opisu i wersji tłumaczenia), `description` (tłumaczenie na polski), `created_at`.
 
 **search_queries**
 - `id`, `query` (znormalizowany: lowercase, trim, zwinięte spacje; unikalny), `media_type` (`image`)
@@ -85,6 +89,15 @@ Usunięcie zdjęcia usuwa jego wiersze asocjacji.
 Mapowanie NASA Image Library: `collection.items[]` → `data[0]` (`nasa_id`, `title`, `description`, `center`, `photographer`, `date_created`, `keywords`, `media_type`), `links[]` z `rel == "preview"` → `thumb_url`. `image_url` wyznaczany ze wzorca URL miniatury (`~thumb.jpg` → `~medium.jpg`) i weryfikowany leniwie: przy pierwszym `GET /api/images/{id}` dla elementu NASA bez potwierdzonego dużego URL backend pobiera manifest `GET {NASA_IMAGES_BASE_URL}/asset/{nasa_id}`, wybiera `~large` / `~medium` / `~orig` (w tej kolejności, tylko jpg/png) i zapisuje. URL-e NASA mogą zawierać spacje: koduj je.
 
 APOD `get_apod(date)`: najpierw `images.nasa_id == "apod-<date>"`; brak → NASA APOD (`api_key`, `date`, `thumbs=true`), zapis z `source: "apod"`. Dla wideo `thumb_url = thumbnail_url`. Jeśli dzisiejszego APOD jeszcze nie ma (NASA zwraca 400/404 dla bieżącej daty w UTC), cofnij się o jeden dzień.
+
+### Tłumaczenie opisów (EN→PL)
+
+Lokalny model OPUS-MT `eng-pol` (Uniwersytet Helsiński, CC BY 4.0) działa na CPU przez CTranslate2; żaden tekst nie opuszcza komputera.
+
+1. Opis jest tłumaczony przy pierwszym `GET /api/images/{id}/translation` i zapisywany w `image_translations`. Następne żądania czytają go z bazy.
+2. Gdy NASA zmieni opis (albo zmieni się wersja tłumaczenia), `source_hash` przestaje pasować i tekst jest tłumaczony od nowa.
+3. Pole `images.description` nigdy się nie zmienia. Tłumaczone są tylko nieedytowane wpisy NASA i APOD, bo tylko o nich wiadomo, że są po angielsku.
+4. Po angielsku zostają: tytuły i słowa kluczowe, adresy WWW i e-mail oraz linie będące samym hasłem (do 12 słów, bez `.`, `!`, `?`), bo model myli się na nich zbyt często. HTML jest usuwany.
 
 ## 6. API (prefiks `/api`)
 
@@ -124,6 +137,7 @@ Wszystkie błędy: `{"detail": "<komunikat>"}` (standard FastAPI). Daty w ISO 86
 | GET | `/api/apod?date=YYYY-MM-DD` | `Image` (domyślnie dziś, cache-first) |
 | GET | `/api/images?page=1&page_size=24&source=&q=` | `Page<Image>`, lista z bazy (`q` = LIKE po title/description), sortowanie `updated_at desc` |
 | GET | `/api/images/{id}` | `Image` (leniwie rozwiązuje duży URL dla NASA) |
+| GET | `/api/images/{id}/translation` | `{"description": "..."}`: opis po polsku, `null` gdy zdjęcie nie ma opisu. Pierwsze wywołanie może trwać kilka sekund. 422 dla wpisów `user` i edytowanych, 503 gdy model nie jest zainstalowany |
 | POST | `/api/images` | tworzy wpis `source: "user"`; body: `title` (wym.), `image_url` (wym., http/https), `thumb_url`, `description`, `keywords`, `center`, `photographer`, `date_created`. 201 + `Image` |
 | PUT | `/api/images/{id}` | pełna aktualizacja pól edytowalnych (`title`, `description`, `keywords`, `center`, `photographer`, `date_created`, a dla `user` także `image_url`, `thumb_url`); ustawia `is_modified` dla wpisów NASA |
 | PATCH | `/api/images/{id}` | częściowa aktualizacja tych samych pól |
@@ -167,7 +181,7 @@ Błąd w trakcie: `{"type":"error","detail":"..."}` i koniec strumienia. Nagłó
 - Wszystkie widoki to komponenty klienckie w powłoce SPA; nawigacja bez przeładowań.
 - Trasy:
   - `/`: ekran startowy z wyszukiwarką i zdjęciem dnia (APOD, dodatek: jego brak niczego nie psuje), a po podaniu frazy stół z wynikami ze strumienia (`/api/search/stream`). Źródło wyników (NASA / baza danych) opisane słowami. Kolejne strony wczytują się przy końcu wyników, a w układach innych niż trafność i w widoku całego stołu przyciskiem. Te same wyniki są dostępne jako lista.
-  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`), dodawanie do kolekcji, poprzednie i następne zdjęcie.
+  - `/image/[id]`: szczegóły, duże zdjęcie przez `full_src`, opis po polsku z przełącznikiem na oryginał, edycja (PATCH), usuwanie (z potwierdzeniem w UI, nie `window.confirm`), dodawanie do kolekcji, poprzednie i następne zdjęcie.
   - `/library`: wszystko, co jest w bazie (`/api/images`), filtr po źródle i tekście, przycisk „Dodaj zdjęcie” (POST), zaznaczanie wielu zdjęć, dodawanie ich do kolekcji i usuwanie.
   - `/collections` i `/collections/[id]`: CRUD kolekcji, usuwanie zdjęć z kolekcji, pokaz slajdów.
 - Adres: fraza jest w `?q=`, filtry biblioteki w `?q=&source=`. Pierwsze wyszukiwanie z ekranu startowego idzie przez `router.push`, żeby „Wstecz” wracało na ekran startowy. Każda następna zmiana frazy to `router.replace`.

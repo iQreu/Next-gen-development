@@ -148,6 +148,11 @@ class ImageOut(BaseModel):
     updated_at: datetime
 
 
+# Polish translation of an image description; null when the image has no description.
+class ImageTranslationOut(BaseModel):
+    description: str | None
+
+
 # New user image: `title` and `image_url` are required.
 class ImageCreate(BaseModel):
     title: Title

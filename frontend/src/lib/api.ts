@@ -45,6 +45,11 @@ export interface Image {
   updated_at: string;
 }
 
+/** Machine translation into Polish; null when the image has no description. */
+export interface ImageTranslation {
+  description: string | null;
+}
+
 export interface Page<T> {
   items: T[];
   total: number;
@@ -416,6 +421,11 @@ export function getImage(id: number, signal?: AbortSignal): Promise<Image> {
   return request<Image>(`/api/images/${id}`, { signal });
 }
 
+/** Only for unedited NASA and APOD images (422 otherwise). The first call can take a few seconds. */
+export function getImageTranslation(id: number, signal?: AbortSignal): Promise<ImageTranslation> {
+  return request<ImageTranslation>(`/api/images/${id}/translation`, { signal });
+}
+
 export function createImage(input: ImageCreateInput): Promise<Image> {
   return request<Image>("/api/images", { method: "POST", body: json(input) });
 }
@@ -493,6 +503,8 @@ export const queryKeys = {
   imageList: (params: Required<ImageListParams>) =>
     ["images", "list", params] as const,
   image: (id: number) => ["images", "detail", id] as const,
+  /** By time of change too: new data from NASA needs a new translation. */
+  translation: (image: Pick<Image, "id" | "updated_at">) => ["translations", image.id, image.updated_at] as const,
   collections: ["collections"] as const,
   collectionList: ["collections", "list"] as const,
   collection: (id: number) => ["collections", "detail", id] as const,

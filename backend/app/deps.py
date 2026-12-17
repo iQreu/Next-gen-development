@@ -13,6 +13,7 @@ from app.db import get_session
 from app.services.apod import ApodService
 from app.services.media import MediaService
 from app.services.nasa_images import NasaImagesClient
+from app.services.translation import TranslationService
 
 
 def get_nasa(request: Request) -> NasaImagesClient:
@@ -27,9 +28,14 @@ def get_media_service(request: Request) -> MediaService:
     return request.app.state.media
 
 
+def get_translation_service(request: Request) -> TranslationService:
+    return request.app.state.translation
+
+
 # Parameter types for endpoints: `session: SessionDep` is enough to have the object injected.
 # The session is new for every request, the other objects are shared.
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 NasaDep = Annotated[NasaImagesClient, Depends(get_nasa)]
 ApodDep = Annotated[ApodService, Depends(get_apod_service)]
 MediaDep = Annotated[MediaService, Depends(get_media_service)]
+TranslationDep = Annotated[TranslationService, Depends(get_translation_service)]
