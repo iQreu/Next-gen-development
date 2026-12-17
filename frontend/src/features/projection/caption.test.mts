@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centerLabel, excerpt, filmPage, linkify, nasaPage, siteName, titleSize } from "./caption.ts";
+import { centerLabel, descriptionView, excerpt, filmPage, linkify, nasaPage, siteName, titleSize } from "./caption.ts";
 
 test("centerLabel spells out known codes and leaves the rest alone", () => {
   assert.equal(centerLabel("JPL"), "Jet Propulsion Laboratory (JPL)");
@@ -58,4 +58,24 @@ test("film addresses lead to the normal page and name the site", () => {
   assert.equal(filmPage("https://apod.nasa.gov/a.mp4"), "https://apod.nasa.gov/a.mp4");
   assert.equal(siteName("https://www.youtube.com/watch?v=a"), "YouTube");
   assert.equal(siteName("https://apod.nasa.gov/a.mp4"), "apod.nasa.gov");
+});
+
+test("descriptionView shows the translation once it is there", () => {
+  const view = descriptionView({ original: "A rover.", lang: "en", translation: "Łazik.", wantsOriginal: false });
+  assert.deepEqual(view, { text: "Łazik.", lang: undefined, translated: true });
+});
+
+test("descriptionView goes back to the original on request", () => {
+  const view = descriptionView({ original: "A rover.", lang: "en", translation: "Łazik.", wantsOriginal: true });
+  assert.deepEqual(view, { text: "A rover.", lang: "en", translated: true });
+});
+
+test("descriptionView keeps the original while there is no translation", () => {
+  const view = descriptionView({ original: "A rover.", lang: "en", translation: null, wantsOriginal: false });
+  assert.deepEqual(view, { text: "A rover.", lang: "en", translated: false });
+});
+
+test("descriptionView does not call an unchanged text a translation", () => {
+  const view = descriptionView({ original: "Saturn Poles", lang: "en", translation: "Saturn Poles", wantsOriginal: false });
+  assert.deepEqual(view, { text: "Saturn Poles", lang: "en", translated: false });
 });

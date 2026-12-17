@@ -18,6 +18,7 @@ ASSETS = "https://images-assets.nasa.gov/image"
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
+    """Settings pointing at temporary paths; the developer's `.env` is ignored."""
     return Settings(
         _env_file=None,
         database_url=f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
@@ -26,6 +27,7 @@ def settings(tmp_path: Path) -> Settings:
         nasa_apod_url=NASA_APOD,
         cors_origins="http://localhost:3000",
         media_cache_dir=str(tmp_path / "media_cache"),
+        translation_model_dir=str(tmp_path / "translation_model"),
         http_timeout_seconds=5,
     )
 
@@ -39,6 +41,7 @@ def nasa() -> Iterator[respx.MockRouter]:
 
 @pytest.fixture
 async def app(settings: Settings, nasa: respx.MockRouter) -> AsyncIterator[Any]:
+    """Application with its lifespan running, so tables and `app.state` are ready."""
     application = create_app(settings)
     async with application.router.lifespan_context(application):
         yield application
@@ -46,6 +49,7 @@ async def app(settings: Settings, nasa: respx.MockRouter) -> AsyncIterator[Any]:
 
 @pytest.fixture
 async def client(app: Any) -> AsyncIterator[httpx.AsyncClient]:
+    """HTTP client calling the app directly, without a real server."""
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
         yield c
@@ -55,6 +59,7 @@ async def client(app: Any) -> AsyncIterator[httpx.AsyncClient]:
 
 
 def nasa_item(nasa_id: str, title: str | None = None, **data: Any) -> dict[str, Any]:
+    """One item of a NASA search response; keyword arguments override its fields."""
     payload = {
         "nasa_id": nasa_id,
         "title": title or f"Title {nasa_id}",
@@ -75,6 +80,7 @@ def nasa_item(nasa_id: str, title: str | None = None, **data: Any) -> dict[str, 
 
 
 def nasa_search_payload(items: list[dict[str, Any]], total_hits: int | None = None) -> dict[str, Any]:
+    """Full NASA search response wrapping the given items."""
     return {
         "collection": {
             "version": "1.0",
@@ -99,4 +105,5 @@ def nasa_pages(prefix: str, total_hits: int, page_size: int = 100):
 
 
 def mock_search(nasa: respx.MockRouter) -> respx.Route:
+    """Route matching the NASA search endpoint; the test decides what it returns."""
     return nasa.route(method="GET", host="images-api.nasa.gov", path="/search")

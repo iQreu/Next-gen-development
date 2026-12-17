@@ -32,6 +32,32 @@ export function excerpt(text: string): string | null {
   return `${head.slice(0, head.lastIndexOf(" ")).replace(/[\s,;:(]+$/, "")}…`;
 }
 
+export interface DescriptionView {
+  text: string;
+  /** Undefined is the language of the page, Polish. */
+  lang: string | undefined;
+  /** There is a translation to switch to and from. */
+  translated: boolean;
+}
+
+/** Which version of the description to show. Headlines come back from the translation unchanged. */
+export function descriptionView({
+  original,
+  lang,
+  translation,
+  wantsOriginal,
+}: {
+  original: string;
+  lang: string | undefined;
+  translation: string | null;
+  wantsOriginal: boolean;
+}): DescriptionView {
+  const translated = Boolean(translation) && translation !== original;
+  return translated && !wantsOriginal
+    ? { text: translation ?? "", lang: undefined, translated }
+    : { text: original, lang, translated };
+}
+
 export interface TextPart {
   text: string;
   href?: string;

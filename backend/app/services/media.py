@@ -1,4 +1,13 @@
-"""Streaming image proxy with an on-disk cache and an SSRF allowlist (SPEC section 6, file stream)."""
+"""Streaming image proxy with an on-disk cache and an SSRF allowlist (SPEC section 6, file stream).
+
+`MediaService.respond` is the entry point and picks one of three answers:
+  - host outside the allowlist: redirect, the browser downloads the file itself
+  - file in the cache: stream it from disk (`_from_disk`)
+  - otherwise: stream it from the source and save it on the way (`_from_upstream`, `_relay`)
+
+A cached file is named after the SHA-256 of its URL; `<hash>.type` next to it holds the
+content type. Unfinished downloads live in `.tmp`.
+"""
 
 import hashlib
 import logging
@@ -46,6 +55,7 @@ def _guess_type_from_url(url: str) -> str | None:
 
 
 def pick_content_type(header_value: str | None, url: str) -> str:
+    """Content type from the header, or guessed from the file extension if the header is generic."""
     content_type = (header_value or "").split(";", 1)[0].strip().lower()
     if content_type in GENERIC_CONTENT_TYPES:
         return _guess_type_from_url(url) or content_type or "application/octet-stream"
@@ -53,6 +63,8 @@ def pick_content_type(header_value: str | None, url: str) -> str:
 
 
 class MediaService:
+    """Serves image files; one instance is shared by the whole app."""
+
     def __init__(self, http: httpx.AsyncClient, cache_dir: str | Path) -> None:
         self._http = http
         self._cache_dir = Path(cache_dir)
@@ -69,10 +81,12 @@ class MediaService:
                 pass
 
     def cache_paths(self, url: str) -> tuple[Path, Path]:
+        """Paths of the cached file and of its content type for a given URL."""
         key = hashlib.sha256(url.encode("utf-8")).hexdigest()
         return self._cache_dir / key, self._cache_dir / f"{key}.type"
 
     async def respond(self, url: str | None) -> Response:
+        """Build the HTTP response with the file behind `url`."""
         if not url or not is_http_url(url):
             raise NotFoundError("Brak pliku dla tego zdjęcia")
         url = encode_url(url)
@@ -88,6 +102,7 @@ class MediaService:
     # --- disk cache ------------------------------------------------------------------
 
     async def _from_disk(self, url: str, data_path: Path, type_path: Path) -> Response:
+        """Response for a file that is already in the cache."""
         content_type: str | None = None
         try:
             content_type = (await anyio.Path(type_path).read_text(encoding="utf-8")).strip() or None
@@ -107,6 +122,7 @@ class MediaService:
 
     @staticmethod
     async def _iter_file(path: Path) -> AsyncIterator[bytes]:
+        """Read a file in chunks instead of loading it into memory."""
         async with await anyio.open_file(path, "rb") as file:
             while chunk := await file.read(CHUNK_SIZE):
                 yield chunk
@@ -114,6 +130,7 @@ class MediaService:
     # --- upstream --------------------------------------------------------------------
 
     async def _open_upstream(self, url: str) -> httpx.Response:
+        """Start the download, following redirects by hand so that each target can be checked."""
         current = url
         for _ in range(MAX_REDIRECTS + 1):
             try:
@@ -147,6 +164,7 @@ class MediaService:
         raise UpstreamError("Zbyt wiele przekierowań przy pobieraniu zdjęcia")
 
     async def _from_upstream(self, url: str, data_path: Path, type_path: Path) -> Response:
+        """Response for a file that has to be downloaded; only images are saved in the cache."""
         upstream = await self._open_upstream(url)
         if upstream.status_code >= 400:
             status = upstream.status_code
@@ -158,6 +176,7 @@ class MediaService:
         content_type = pick_content_type(upstream.headers.get("content-type"), url)
         headers = {"Cache-Control": CACHE_CONTROL, "X-Media-Cache": "miss"}
         expected_length: int | None = None
+        # For a compressed response Content-Length is the compressed size, but we send decoded bytes.
         if "content-encoding" not in upstream.headers:
             try:
                 expected_length = int(upstream.headers["content-length"])
@@ -227,6 +246,7 @@ class MediaService:
 
     @staticmethod
     async def _discard(tmp_file, tmp_path: Path) -> None:
+        """Close and delete an unfinished temp file."""
         try:
             await tmp_file.aclose()
         except OSError:
@@ -239,6 +259,7 @@ class MediaService:
     async def _promote(
         self, tmp_file, tmp_path: Path, data_path: Path, type_path: Path, content_type: str
     ) -> None:
+        """Move a finished temp file into the cache and save its content type."""
         try:
             await tmp_file.aclose()
             await anyio.Path(type_path).write_text(content_type, encoding="utf-8")

@@ -1,4 +1,9 @@
-"""Client for the NASA Image and Video Library (https://images-api.nasa.gov)."""
+"""Client for the NASA Image and Video Library (https://images-api.nasa.gov).
+
+`NasaImagesClient` sends the requests; the functions above it turn NASA's JSON into
+`NasaImageRecord` objects. Nothing here touches the database: saving the records is the job
+of `app.services.search`.
+"""
 
 import logging
 from dataclasses import dataclass, field
@@ -14,9 +19,11 @@ from app.services.urls import encode_url
 logger = logging.getLogger(__name__)
 
 NASA_PAGE_SIZE = 100  # images-api.nasa.gov returns 100 items per page
+# Preferred versions of the full-size file, best first (NASA puts the version in the file name).
 LARGE_VARIANTS = ("~large", "~medium", "~orig")
 LARGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
 
+# Longer values are cut to fit the columns in `app.models`.
 TITLE_MAX = 300
 CENTER_MAX = 100
 PHOTOGRAPHER_MAX = 300
@@ -24,6 +31,8 @@ PHOTOGRAPHER_MAX = 300
 
 @dataclass(slots=True)
 class NasaImageRecord:
+    """One search result, already cleaned up and ready to be saved as an `Image`."""
+
     nasa_id: str
     title: str
     description: str | None = None
@@ -38,12 +47,15 @@ class NasaImageRecord:
 
 @dataclass(slots=True)
 class NasaSearchPage:
+    """One page of NASA search results."""
+
     records: list[NasaImageRecord]
     total_hits: int
     raw_count: int  # items returned by NASA before filtering (used to detect the last page)
 
 
 def parse_datetime(value: Any) -> datetime | None:
+    """Parse a NASA date into UTC; if the time part is malformed, use the date alone."""
     if not isinstance(value, str) or not value.strip():
         return None
     text = value.strip()
@@ -60,6 +72,7 @@ def parse_datetime(value: Any) -> datetime | None:
 
 
 def _clean_str(value: Any, max_length: int | None = None) -> str | None:
+    """Trimmed text or None; text over `max_length` is cut and ends with an ellipsis."""
     if value is None:
         return None
     if not isinstance(value, str):
@@ -73,6 +86,7 @@ def _clean_str(value: Any, max_length: int | None = None) -> str | None:
 
 
 def _clean_keywords(value: Any) -> list[str]:
+    """Keywords as a list without duplicates; NASA may send a list or comma-separated text."""
     if isinstance(value, str):
         value = value.split(",")
     if not isinstance(value, list):
@@ -93,6 +107,7 @@ def derive_large_url(thumb_url: str | None) -> str | None:
 
 
 def parse_item(item: dict[str, Any]) -> NasaImageRecord | None:
+    """Convert one item of the NASA response; None when it has no usable data or `nasa_id`."""
     data_list = item.get("data") or []
     if not data_list or not isinstance(data_list[0], dict):
         return None
@@ -122,6 +137,7 @@ def parse_item(item: dict[str, Any]) -> NasaImageRecord | None:
 
 
 def parse_search_payload(payload: Any) -> NasaSearchPage:
+    """Convert a whole search response, skipping broken items and anything that is not an image."""
     try:
         collection = payload["collection"]
         items = collection.get("items") or []
@@ -157,11 +173,14 @@ def pick_large_url(urls: list[str]) -> str | None:
 
 
 class NasaImagesClient:
+    """HTTP client of the NASA Image Library; one instance is shared by the whole app."""
+
     def __init__(self, http: httpx.AsyncClient, base_url: str) -> None:
         self._http = http
         self._base_url = base_url.rstrip("/")
 
     async def _get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
+        """GET a URL and return its JSON, translating failures into service errors."""
         try:
             response = await self._http.get(url, params=params)
         except httpx.HTTPError as exc:
@@ -178,6 +197,7 @@ class NasaImagesClient:
             raise UpstreamError("Nieprawidłowa odpowiedź NASA Image Library") from exc
 
     async def search(self, query: str, page: int = 1) -> NasaSearchPage:
+        """Fetch one page (up to 100 images) of search results."""
         payload = await self._get_json(
             f"{self._base_url}/search",
             params={"q": query, "media_type": "image", "page": page},
@@ -185,6 +205,7 @@ class NasaImagesClient:
         return parse_search_payload(payload)
 
     async def asset_urls(self, nasa_id: str) -> list[str]:
+        """URLs of all files available for one image (its asset manifest)."""
         payload = await self._get_json(f"{self._base_url}/asset/{quote(nasa_id, safe='')}")
         try:
             items = payload["collection"]["items"]

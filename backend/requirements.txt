@@ -6,6 +6,9 @@ aiosqlite~=0.22.1
 httpx~=0.29.0
 pydantic~=2.14
 pydantic-settings~=2.16
+# Local EN->PL translation (model: python -m app.download_model)
+ctranslate2~=4.9.3
+sentencepiece~=0.2.3
 
 # Tests
 pytest~=9.2

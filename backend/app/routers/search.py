@@ -1,4 +1,8 @@
-"""`GET /api/search` (JSON) and `GET /api/search/stream` (NDJSON)."""
+"""`GET /api/search` (JSON) and `GET /api/search/stream` (NDJSON).
+
+Both use the same logic from `app.services.search`. The first returns a whole page at once,
+the second sends images one by one so that the frontend can show them as they arrive.
+"""
 
 import json
 import logging
@@ -47,6 +51,7 @@ async def search(
 
 
 def _line(event: dict[str, Any]) -> bytes:
+    """Encode one stream event as a single line of JSON (NDJSON)."""
     return (json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 
@@ -68,6 +73,9 @@ async def search_stream(
     search_service.validate_query(q)  # invalid input -> regular 422 before the stream starts
     sessionmaker: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
 
+    # Opens its own session instead of SessionDep, so that it controls exactly when the
+    # session is closed. Once streaming starts the status is already 200, so errors are sent
+    # as an `error` event.
     async def events() -> AsyncIterator[bytes]:
         session = sessionmaker()
         try:

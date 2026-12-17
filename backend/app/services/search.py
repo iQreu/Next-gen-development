@@ -1,4 +1,14 @@
-"""Cache-first search over the NASA Image Library (SPEC section 5)."""
+"""Cache-first search over the NASA Image Library (SPEC section 5).
+
+Steps of one search (`resolve_search` -> `_search_once`):
+1. `validate_query` normalizes the phrase, which is the cache key in `search_queries`.
+2. Phrase already known: `_serve_cached` answers from the database. It asks NASA for further
+   pages only if the requested page goes past the stored results.
+3. New phrase or `refresh=true`: `_fetch_first_page` gets page 1 from NASA and stores it, then
+   `_serve_cached` answers.
+4. NASA unavailable in step 3: a new phrase is matched against local images
+   (`_like_fallback`), a known one gets the results stored earlier.
+"""
 
 import logging
 from collections.abc import Sequence
@@ -16,6 +26,7 @@ from app.services.nasa_images import NASA_PAGE_SIZE, NasaImageRecord, NasaImages
 
 logger = logging.getLogger(__name__)
 
+# Limit of NASA pages stored per phrase, i.e. at most 1000 results.
 MAX_NASA_PAGES = 10
 MAX_QUERY_LENGTH = 200
 
@@ -30,6 +41,8 @@ NASA_UNAVAILABLE_DETAIL = (
 
 @dataclass(slots=True)
 class SearchOutcome:
+    """Result of a search: one page of images plus the paging information."""
+
     query: str
     source: str  # "nasa" | "database" | "database+nasa" | "database-fallback"
     total: int
@@ -48,6 +61,7 @@ def normalize_query(q: str) -> str:
 
 
 def validate_query(q: str) -> str:
+    """Return the normalized phrase, or raise when it is empty or too long."""
     qn = normalize_query(q)
     if not qn:
         raise InvalidInputError("Zapytanie nie może być puste")
@@ -60,6 +74,7 @@ def validate_query(q: str) -> str:
 
 
 def _apply_record(image: Image, record: NasaImageRecord) -> bool:
+    """Update an existing image with fresh NASA data; returns True if anything changed."""
     changed = False
 
     def assign(attr: str, value: object) -> None:
@@ -129,6 +144,7 @@ async def upsert_nasa_records(
 
 
 def _can_fetch_more(sq: SearchQuery) -> bool:
+    """True when NASA has further pages for this query and the page limit is not reached."""
     return (
         sq.nasa_pages_fetched < MAX_NASA_PAGES
         and sq.nasa_pages_fetched * NASA_PAGE_SIZE < sq.total_hits
@@ -136,6 +152,7 @@ def _can_fetch_more(sq: SearchQuery) -> bool:
 
 
 async def _count_results(session: AsyncSession, query_id: int) -> int:
+    """Number of results stored for a query."""
     return int(
         await session.scalar(
             select(func.count()).select_from(SearchResult).where(SearchResult.query_id == query_id)
@@ -145,6 +162,7 @@ async def _count_results(session: AsyncSession, query_id: int) -> int:
 
 
 def _slice_stmt(query_id: int, offset: int, limit: int) -> Select[tuple[Image]]:
+    """SELECT for one page of a query's images, in NASA's order."""
     return (
         select(Image)
         .join(SearchResult, SearchResult.image_id == Image.id)
@@ -199,6 +217,7 @@ async def _append_page(
 async def _fetch_first_page(
     session: AsyncSession, nasa: NasaImagesClient, qn: str, sq: SearchQuery | None
 ) -> SearchQuery:
+    """Get page 1 from NASA and store it, for a new query (`sq` is None) or a refreshed one."""
     nasa_page = await nasa.search(qn, page=1)  # raises UpstreamError before any DB write
     now = utcnow()
     if sq is None:
@@ -229,6 +248,10 @@ async def _serve_cached(
     source: str,
     allow_fetch: bool,
 ) -> SearchOutcome:
+    """Answer from the stored results, first fetching missing NASA pages if `allow_fetch`.
+
+    `source` is the label reported to the client.
+    """
     offset = page_offset(page, page_size)
     needed = offset + page_size
     cached = await _count_results(session, sq.id)
@@ -316,6 +339,7 @@ async def _search_once(
     page_size: int,
     refresh: bool,
 ) -> SearchOutcome:
+    """Choose between the cache, NASA and the fallback (steps 2-4 in the module docstring)."""
     sq = await session.scalar(select(SearchQuery).where(SearchQuery.query == qn))
 
     if sq is not None and not refresh:

@@ -1,4 +1,9 @@
-"""Astronomy Picture of the Day, cache-first by date (SPEC section 5)."""
+"""Astronomy Picture of the Day, cache-first by date (SPEC section 5).
+
+`ApodService.get` is the entry point. Each day is downloaded from NASA once and stored in
+`images` with `nasa_id = "apod-YYYY-MM-DD"`; later requests read it from the database.
+When today's picture is not published yet, the previous day is used.
+"""
 
 import logging
 import time
@@ -28,10 +33,12 @@ def utc_today() -> date:
 
 
 def apod_nasa_id(day: date) -> str:
+    """`nasa_id` under which the picture of the given day is stored."""
     return f"apod-{day.isoformat()}"
 
 
 def _clean(value: Any, collapse: bool = False) -> str | None:
+    """Trimmed text or None; `collapse` also squeezes line breaks and repeated spaces."""
     if not isinstance(value, str):
         return None
     value = " ".join(value.split()) if collapse else value.strip()
@@ -39,6 +46,7 @@ def _clean(value: Any, collapse: bool = False) -> str | None:
 
 
 def _url(value: Any) -> str | None:
+    """Encoded http(s) URL, or None when NASA sent nothing usable."""
     if not isinstance(value, str) or not value.strip():
         return None
     url = encode_url(value)
@@ -46,6 +54,7 @@ def _url(value: Any) -> str | None:
 
 
 def build_apod_image(day: date, payload: dict[str, Any]) -> Image:
+    """Map the NASA APOD response to a new `Image` row (not added to the session yet)."""
     media_type = "video" if payload.get("media_type") == "video" else "image"
     url = _url(payload.get("url"))
     hdurl = _url(payload.get("hdurl"))
@@ -77,16 +86,21 @@ def build_apod_image(day: date, payload: dict[str, Any]) -> Image:
 
 
 class ApodService:
+    """APOD client combined with its database cache; one instance is shared by the whole app."""
+
     def __init__(self, http: httpx.AsyncClient, apod_url: str, api_key: str) -> None:
         self._http = http
         self._url = apod_url
         self._api_key = api_key
+        # Day -> monotonic time until which NASA is not asked about it again.
         self._missing_until: dict[date, float] = {}
 
     async def _cached(self, session: AsyncSession, day: date) -> Image | None:
+        """APOD of the given day from the database, if already stored."""
         return await session.scalar(select(Image).where(Image.nasa_id == apod_nasa_id(day)))
 
     async def _fetch(self, day: date) -> dict[str, Any]:
+        """Download one day from NASA and translate failures into service errors."""
         params = {"api_key": self._api_key, "date": day.isoformat(), "thumbs": "true"}
         try:
             response = await self._http.get(self._url, params=params)
@@ -108,6 +122,7 @@ class ApodService:
         return payload
 
     async def _get_or_fetch(self, session: AsyncSession, day: date) -> Image:
+        """Database first, then NASA; a downloaded picture is stored for next time."""
         cached = await self._cached(session, day)
         if cached is not None:
             return cached
@@ -126,10 +141,12 @@ class ApodService:
         return image
 
     def _known_missing(self, day: date) -> bool:
+        """True while the recent "not published yet" answer for this day is still valid."""
         until = self._missing_until.get(day)
         return until is not None and until > time.monotonic()
 
     async def get(self, session: AsyncSession, requested: date | None) -> Image:
+        """Return the picture for `requested`, or for today (UTC) when no date is given."""
         today = utc_today()
         day = requested or today
         if day > today:
@@ -153,6 +170,7 @@ class ApodService:
             return latest
 
     async def _get_for_day(self, session: AsyncSession, day: date, today: date) -> Image:
+        """Get the given day; only for today, fall back to the previous day if not published yet."""
         try:
             if day == today and self._known_missing(day):
                 raise UpstreamNotFoundError("APOD z dzisiaj nie jest jeszcze opublikowane")
