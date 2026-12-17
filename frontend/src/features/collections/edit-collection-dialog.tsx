@@ -14,7 +14,8 @@ export interface EditCollectionDialogProps {
   onSaved: () => void;
 }
 
-export function EditCollectionDialog({ collection, open, onClose, onSaved }: EditCollectionDialogProps) {
+/** Load it lazily, on the first "Edytuj". */
+export default function EditCollectionDialog({ collection, open, onClose, onSaved }: EditCollectionDialogProps) {
   const queryClient = useQueryClient();
   const formId = useId();
   const mutation = useMutation({
