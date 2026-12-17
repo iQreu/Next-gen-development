@@ -139,6 +139,16 @@ async def test_list_images_pagination_and_filters(client: httpx.AsyncClient, nas
     assert (await client.get("/api/images", params={"page": 0})).status_code == 422
 
 
+@pytest.mark.parametrize("q", ["żółw", "ŻÓŁW", "Żółw", "łąka"])
+async def test_list_images_ignores_case_of_polish_letters(client: httpx.AsyncClient, q: str):
+    await create_user_image(client, title="Żółw morski", description="ŁĄKA pod wodą")
+    await create_user_image(client, title="Zolw", description="Laka")
+
+    body = (await client.get("/api/images", params={"q": q})).json()
+
+    assert [image["title"] for image in body["items"]] == ["Żółw morski"]
+
+
 async def test_put_replaces_editable_fields(client: httpx.AsyncClient):
     image = await create_user_image(client)
     resp = await client.put(

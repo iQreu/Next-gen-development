@@ -213,6 +213,26 @@ async def test_nasa_down_uses_database_fallback(
     assert body["has_more"] is False
 
 
+async def test_database_fallback_ignores_case_of_polish_letters(
+    client: httpx.AsyncClient, nasa: respx.MockRouter
+):
+    for body in (
+        {"title": "Łódź z orbity"},
+        {"title": "Widok nocny", "keywords": ["ŁÓDŹ"]},
+        {"title": "Lodz"},
+    ):
+        created = await client.post(
+            "/api/images", json={"image_url": "https://example.com/x.jpg", **body}
+        )
+        assert created.status_code == 201
+    mock_search(nasa).mock(side_effect=httpx.ConnectError("down"))
+
+    body = (await client.get("/api/search", params={"q": "łódź"})).json()
+
+    assert body["source"] == "database-fallback"
+    assert sorted(image["title"] for image in body["items"]) == ["Widok nocny", "Łódź z orbity"]
+
+
 async def test_nasa_down_and_nothing_local_returns_502(client: httpx.AsyncClient, nasa: respx.MockRouter):
     mock_search(nasa).mock(side_effect=httpx.ConnectError("down"))
     resp = await client.get("/api/search", params={"q": "nebula"})
