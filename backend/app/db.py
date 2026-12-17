@@ -62,7 +62,7 @@ def _unicode_lower(value: object) -> str | None:
 
 
 def create_engine(database_url: str) -> AsyncEngine:
-    """Create the engine and, for SQLite, turn on foreign keys for each new connection."""
+    """Create the engine; each SQLite connection gets foreign keys and a Unicode-aware lower()."""
     engine = create_async_engine(database_url, json_serializer=_json_serializer)
 
     if engine.dialect.name == "sqlite":
