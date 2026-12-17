@@ -2,6 +2,7 @@
 
 from urllib.parse import quote, urlsplit, urlunsplit
 
+# Hosts the media proxy may download from: NASA, plus thumbnails of YouTube/Vimeo APOD videos.
 ALLOWED_EXACT_HOSTS = frozenset({"img.youtube.com", "i.ytimg.com", "i.vimeocdn.com"})
 ALLOWED_HOST_SUFFIXES = (".nasa.gov",)
 ALLOWED_SCHEMES = frozenset({"http", "https"})
@@ -36,6 +37,7 @@ def encode_url(url: str) -> str:
 
 
 def is_http_url(url: str | None) -> bool:
+    """True for an http(s) URL with a host; False for empty or unparseable values."""
     if not url:
         return False
     try:

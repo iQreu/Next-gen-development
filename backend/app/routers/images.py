@@ -1,4 +1,15 @@
-"""Images CRUD + `GET /api/images/{id}/file` streaming proxy."""
+"""Images CRUD + `GET /api/images/{id}/file` streaming proxy.
+
+GET    /api/images            paged list, optionally filtered by `source` and text `q`
+POST   /api/images            add a user image
+GET    /api/images/{id}       details (looks up the large NASA URL on first use)
+PUT    /api/images/{id}       replace all editable fields
+PATCH  /api/images/{id}       change only the fields sent
+DELETE /api/images/{id}       delete
+GET    /api/images/{id}/file  image bytes, `variant=thumb` or `variant=full`
+
+The logic is in `app.services.images`, and in `app.services.media` for the file.
+"""
 
 from typing import Annotated, Literal
 
@@ -14,6 +25,7 @@ router = APIRouter(prefix="/images", tags=["images"])
 
 
 def _parse_source(source: str | None) -> ImageSource | None:
+    """Turn the `source` query parameter into an enum value; None means no filter."""
     if source is None or not source.strip():
         return None  # `?source=` means "all"
     try:

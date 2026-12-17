@@ -1,4 +1,8 @@
-"""Image CRUD and lazy resolution of the large NASA image URL."""
+"""Image CRUD and lazy resolution of the large NASA image URL.
+
+User entries can be edited completely. For NASA/APOD entries only the metadata can be edited,
+and the first edit sets `is_modified`, which protects it from being overwritten by NASA data.
+"""
 
 import logging
 
@@ -17,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 IMAGE_NOT_FOUND = "Nie znaleziono zdjęcia"
 
+# Fields editable on every image, and those editable only on images added by the user.
 COMMON_EDITABLE = ("title", "description", "keywords", "center", "photographer", "date_created")
 USER_ONLY_EDITABLE = ("image_url", "thumb_url")
 
@@ -35,6 +40,10 @@ async def list_images(
     source: ImageSource | None = None,
     q: str | None = None,
 ) -> tuple[list[Image], int]:
+    """One page of the library, recently changed first, and the total number of matches.
+
+    Every word of `q` must occur in the title or the description.
+    """
     conditions = []
     if source is not None:
         conditions.append(Image.source == source)
@@ -61,6 +70,7 @@ async def list_images(
 
 
 async def create_image(session: AsyncSession, data: ImageCreate) -> Image:
+    """Store an image added by the user."""
     now = utcnow()
     image = Image(
         nasa_id=None,
@@ -85,6 +95,7 @@ async def create_image(session: AsyncSession, data: ImageCreate) -> Image:
 
 
 def _apply_changes(image: Image, changes: dict[str, object]) -> None:
+    """Shared by PUT and PATCH: copy the allowed fields to the image and mark it as changed."""
     is_user = image.source == ImageSource.user
     allowed = COMMON_EDITABLE + (USER_ONLY_EDITABLE if is_user else ())
     # URL fields of NASA/APOD entries are not editable and silently ignored.
@@ -105,6 +116,7 @@ def _apply_changes(image: Image, changes: dict[str, object]) -> None:
 
 
 async def replace_image(session: AsyncSession, image_id: int, data: ImagePut) -> Image:
+    """PUT: fields missing from the request are cleared."""
     image = await get_image_or_404(session, image_id)
     changes = data.model_dump()
     if image.source == ImageSource.user and not data.image_url:
@@ -115,6 +127,7 @@ async def replace_image(session: AsyncSession, image_id: int, data: ImagePut) ->
 
 
 async def update_image(session: AsyncSession, image_id: int, data: ImagePatch) -> Image:
+    """PATCH: fields missing from the request keep their values."""
     image = await get_image_or_404(session, image_id)
     _apply_changes(image, data.model_dump(exclude_unset=True))
     await session.commit()
@@ -122,6 +135,7 @@ async def update_image(session: AsyncSession, image_id: int, data: ImagePatch) -
 
 
 async def delete_image(session: AsyncSession, image_id: int) -> None:
+    """Delete an image together with its links to searches and collections."""
     await get_image_or_404(session, image_id)
     # Explicit association cleanup (also enforced by ON DELETE CASCADE).
     await session.execute(delete(SearchResult).where(SearchResult.image_id == image_id))

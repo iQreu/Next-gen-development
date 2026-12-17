@@ -1,3 +1,5 @@
+"""`GET /api/health` and CORS configuration."""
+
 import httpx
 
 from app.config import Settings

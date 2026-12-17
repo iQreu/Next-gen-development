@@ -1,4 +1,8 @@
-"""FastAPI dependencies giving access to the objects created in the app lifespan."""
+"""FastAPI dependencies giving access to the objects created in the app lifespan.
+
+The NASA client and the services are created once in `app.main` and stored in `app.state`;
+the functions below hand them over to the endpoints.
+"""
 
 from typing import Annotated
 
@@ -23,6 +27,8 @@ def get_media_service(request: Request) -> MediaService:
     return request.app.state.media
 
 
+# Parameter types for endpoints: `session: SessionDep` is enough to have the object injected.
+# The session is new for every request, the other objects are shared.
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 NasaDep = Annotated[NasaImagesClient, Depends(get_nasa)]
 ApodDep = Annotated[ApodService, Depends(get_apod_service)]

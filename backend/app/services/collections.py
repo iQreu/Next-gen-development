@@ -1,4 +1,8 @@
-"""Collections CRUD and membership."""
+"""Collections CRUD and membership.
+
+`list_collections`, `collection_out` and `collection_detail` build API responses; the other
+public functions read or change the data. The cover of a collection is its oldest added image.
+"""
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -21,6 +25,7 @@ async def get_collection_or_404(session: AsyncSession, collection_id: int) -> Co
 
 
 def _to_out(collection: Collection, image_count: int, cover: Image | None) -> CollectionOut:
+    """Combine a collection row with its image count and cover into the API schema."""
     return CollectionOut(
         id=collection.id,
         name=collection.name,
@@ -62,6 +67,7 @@ async def _summaries(
 
 
 async def list_collections(session: AsyncSession) -> list[CollectionOut]:
+    """All collections, newest first."""
     collections = list(
         (
             await session.scalars(
@@ -74,11 +80,13 @@ async def list_collections(session: AsyncSession) -> list[CollectionOut]:
 
 
 async def collection_out(session: AsyncSession, collection: Collection) -> CollectionOut:
+    """API schema of one collection, without its images."""
     count, cover = (await _summaries(session, [collection.id])).get(collection.id, (0, None))
     return _to_out(collection, count, cover)
 
 
 async def collection_detail(session: AsyncSession, collection: Collection) -> CollectionDetail:
+    """API schema of one collection with its images, in the order they were added."""
     images = list(
         (
             await session.scalars(
@@ -108,6 +116,7 @@ async def create_collection(session: AsyncSession, data: CollectionCreate) -> Co
 async def update_collection(
     session: AsyncSession, collection_id: int, data: CollectionUpdate
 ) -> Collection:
+    """Replace the name and description."""
     collection = await get_collection_or_404(session, collection_id)
     collection.name = data.name
     collection.description = data.description
@@ -125,6 +134,7 @@ async def delete_collection(session: AsyncSession, collection_id: int) -> None:
 
 
 async def add_item(session: AsyncSession, collection_id: int, image_id: int) -> Collection:
+    """Add an existing image to a collection."""
     collection = await get_collection_or_404(session, collection_id)
     if await session.get(Image, image_id) is None:
         raise NotFoundError(IMAGE_NOT_FOUND)
@@ -142,6 +152,7 @@ async def add_item(session: AsyncSession, collection_id: int, image_id: int) -> 
 
 
 async def remove_item(session: AsyncSession, collection_id: int, image_id: int) -> None:
+    """Take an image out of a collection; the image itself stays in the library."""
     collection = await get_collection_or_404(session, collection_id)
     result = await session.execute(
         delete(CollectionItem).where(

@@ -1,4 +1,15 @@
-"""Collections CRUD and item membership."""
+"""Collections CRUD and item membership.
+
+GET    /api/collections                        list with image counts and covers
+POST   /api/collections                        create
+GET    /api/collections/{id}                   one collection with its images
+PUT    /api/collections/{id}                   change name / description
+DELETE /api/collections/{id}                   delete (the images stay)
+POST   /api/collections/{id}/items             add an image
+DELETE /api/collections/{id}/items/{image_id}  remove an image from the collection
+
+The logic is in `app.services.collections`.
+"""
 
 from fastapi import APIRouter, Response, status
 

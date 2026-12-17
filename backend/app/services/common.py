@@ -14,4 +14,5 @@ def like_pattern(term: str) -> str:
 
 
 def page_offset(page: int, page_size: int) -> int:
+    """Number of rows to skip for a page (pages are numbered from 1)."""
     return (page - 1) * page_size
