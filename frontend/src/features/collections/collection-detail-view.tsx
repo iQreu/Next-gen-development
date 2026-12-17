@@ -21,11 +21,11 @@ import { setSequence } from "@/lib/sequence";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { setName } from "./collection-name";
 import styles from "./collections.module.css";
-import { EditCollectionDialog } from "./edit-collection-dialog";
 import { announceDeleted } from "./farewell";
 import { useTakeOut } from "./use-take-out";
 
 const SlideShow = dynamic(() => import("./slide-show"), { ssr: false });
+const EditCollectionDialog = dynamic(() => import("./edit-collection-dialog"), { ssr: false });
 const AddToCollectionDialog = dynamic(() => import("./add-to-collection-dialog"), { ssr: false });
 
 const NOT_FOUND = {
@@ -248,15 +248,17 @@ function OpenCollection({ collection }: { collection: CollectionDetail }) {
         </SelectionBar>
       </Desk>
 
-      <EditCollectionDialog
-        collection={collection}
-        open={dialog === "edit"}
-        onClose={() => setDialog(null)}
-        onSaved={() => {
-          setDialog(null);
-          setNotice({ text: "Zapisano zmiany." });
-        }}
-      />
+      {used.has("edit") && (
+        <EditCollectionDialog
+          collection={collection}
+          open={dialog === "edit"}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            setNotice({ text: "Zapisano zmiany." });
+          }}
+        />
+      )}
       <ConfirmDialog
         open={dialog === "delete"}
         title="Usunąć kolekcję?"
